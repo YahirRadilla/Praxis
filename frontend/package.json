@@ -4,7 +4,7 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --config vite.config.ts",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run"
@@ -38,6 +38,7 @@
     "jsdom": "^25.0.1",
     "typescript": "^5.5.4",
     "vite": "^5.4.0",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^3.2.7"
   }
 }

@@ -1,11 +1,14 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { renderWithProviders, seedAuth } from "../../test-utils";
 import FeedComposer from "./FeedComposer";
 import * as api from "../../services/api";
 import { toast } from "sonner";
 import type { Project } from "../../types/project";
+import * as offlineDrafts from "../../services/offlineProgressDrafts";
+
+const onlineStatus = vi.hoisted(() => ({ isOnline: true }));
 
 vi.mock("../../services/api", async () => {
   const actual = await vi.importActual<typeof import("../../services/api")>("../../services/api");
@@ -21,6 +24,17 @@ vi.mock("../../services/api", async () => {
 // toast.* calls render nothing to assert on — spy on the module instead.
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
+}));
+
+vi.mock("../../services/offlineProgressDrafts", () => ({
+  saveOfflineProgressDraft: vi.fn(),
+  listOfflineProgressDrafts: vi.fn(),
+  deleteOfflineProgressDraft: vi.fn(),
+  isOfflineDraftStorageAvailable: vi.fn(() => true),
+}));
+
+vi.mock("../../hooks/useOnlineStatus", () => ({
+  useOnlineStatus: () => onlineStatus.isOnline,
 }));
 
 function projectFixture(overrides: Partial<Project> = {}): Project {
@@ -87,14 +101,105 @@ async function openComposer() {
 // jsdom doesn't implement these — the composer calls them for image
 // thumbnail previews, so stub them for every test in this file.
 beforeEach(() => {
+  onlineStatus.isOnline = true;
   URL.createObjectURL = vi.fn(() => "blob:mock-url");
   URL.revokeObjectURL = vi.fn();
   vi.mocked(api.listMyProjectsRequest).mockReset();
   vi.mocked(api.uploadFileRequest).mockReset();
   vi.mocked(api.createProgressUpdateRequest).mockReset();
+  vi.mocked(offlineDrafts.saveOfflineProgressDraft).mockReset();
+  vi.mocked(offlineDrafts.listOfflineProgressDrafts).mockReset().mockResolvedValue([]);
+  vi.mocked(offlineDrafts.deleteOfflineProgressDraft).mockReset().mockResolvedValue(undefined);
   vi.mocked(toast.error).mockReset();
   vi.mocked(toast.success).mockReset();
   vi.mocked(api.listMyProjectsRequest).mockResolvedValue([projectFixture()]);
+});
+
+describe("FeedComposer — offline drafts", () => {
+  it("stores text locally while offline instead of sending a progress update", async () => {
+    seedAuth();
+    vi.mocked(offlineDrafts.saveOfflineProgressDraft).mockResolvedValue({
+      id: "draft-1",
+      userId: 1,
+      projectId: 1,
+      projectName: "Proyecto Agua Limpia",
+      text: "Avance guardado",
+      savedAt: Date.now(),
+    });
+
+    onlineStatus.isOnline = false;
+    const user = await openComposer();
+    await user.selectOptions(screen.getByRole("combobox"), "1");
+    await user.type(screen.getByPlaceholderText("¿Qué avanzaste?"), "Avance guardado");
+    await user.click(screen.getByRole("button", { name: "Guardar borrador" }));
+
+    await waitFor(() =>
+      expect(offlineDrafts.saveOfflineProgressDraft).toHaveBeenCalledWith({
+        userId: 1,
+        projectId: 1,
+        projectName: "Proyecto Agua Limpia",
+        text: "Avance guardado",
+      }),
+    );
+    expect(api.createProgressUpdateRequest).not.toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith(
+      "Avance guardado en este dispositivo; no se publicará automáticamente.",
+    );
+  });
+
+  it("does not discard a link when the offline draft format cannot preserve evidence", async () => {
+    seedAuth();
+    onlineStatus.isOnline = false;
+    const user = await openComposer();
+    await user.selectOptions(screen.getByRole("combobox"), "1");
+    await user.type(screen.getByPlaceholderText("¿Qué avanzaste?"), "Avance con evidencia");
+    await user.type(
+      screen.getByPlaceholderText("Enlace a evidencia (opcional)"),
+      "https://example.test/evidence",
+    );
+    await user.click(screen.getByRole("button", { name: "Guardar borrador" }));
+
+    expect(offlineDrafts.saveOfflineProgressDraft).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(
+      "Sin conexión solo se pueden guardar borradores de texto. Quita los adjuntos y el enlace.",
+    );
+  });
+
+  it("requires explicit confirmation before publishing a stored draft", async () => {
+    seedAuth();
+    vi.mocked(offlineDrafts.listOfflineProgressDrafts).mockResolvedValue([
+      {
+        id: "draft-1",
+        userId: 1,
+        projectId: 1,
+        projectName: "Proyecto Agua Limpia",
+        text: "Avance pendiente",
+        savedAt: Date.now(),
+      },
+    ]);
+    vi.mocked(api.createProgressUpdateRequest).mockResolvedValue({
+      id: 2,
+      projectId: 1,
+      activityId: null,
+      authorId: 1,
+      text: "Avance pendiente",
+      postedToFeed: true,
+      validated: false,
+      createdAt: new Date().toISOString(),
+      author: { id: 1, name: "Estudiante" },
+      evidence: [],
+    });
+
+    const user = await openComposer();
+    await screen.findByText("Borradores guardados en este dispositivo");
+    expect(api.createProgressUpdateRequest).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Publicar borrador" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Publicar" }));
+
+    await waitFor(() => expect(api.createProgressUpdateRequest).toHaveBeenCalled());
+    expect(offlineDrafts.deleteOfflineProgressDraft).toHaveBeenCalledWith(1, "draft-1");
+  });
 });
 
 describe("FeedComposer — file uploads", () => {

@@ -44,6 +44,7 @@ import type {
   CreateClassGroupResourcePayload,
   UpdateClassGroupPayload,
 } from "../types/class-group";
+import { fetchWithPublicCache } from "./publicApiCache";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
@@ -79,10 +80,11 @@ interface RequestOptions {
   token?: string | null;
   body?: unknown;
   query?: Record<string, string | number | undefined>;
+  publicCache?: boolean;
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", token, body, query } = options;
+  const { method = "GET", token, body, query, publicCache = false } = options;
 
   const url = new URL(`${API_URL}${path}`);
   if (query) {
@@ -95,11 +97,15 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
-  const res = await fetch(url.toString(), {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  const res = await fetchWithPublicCache(
+    url.toString(),
+    {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    },
+    publicCache,
+  );
 
   if (!res.ok) return parseErrorResponse(res);
   if (res.status === 204) return undefined as T;
@@ -140,11 +146,11 @@ export function updateProfileRequest(token: string, payload: UpdateProfilePayloa
 }
 
 export function listSdgsRequest() {
-  return request<Sdg[]>("/api/sdgs");
+  return request<Sdg[]>("/api/sdgs", { publicCache: true });
 }
 
 export function listCategoriesRequest() {
-  return request<Category[]>("/api/categories");
+  return request<Category[]>("/api/categories", { publicCache: true });
 }
 
 export function createProjectRequest(token: string, payload: CreateProjectPayload) {
@@ -153,6 +159,7 @@ export function createProjectRequest(token: string, payload: CreateProjectPayloa
 
 export function searchProjectsRequest(params: SearchProjectsParams) {
   return request<Project[]>("/api/projects", {
+    publicCache: true,
     query: {
       q: params.q,
       sdgIds: params.sdgIds?.length ? params.sdgIds.join(",") : undefined,
@@ -545,7 +552,11 @@ export async function uploadFileRequest(
 }
 
 export function listFeedRequest(params: { categoryId?: number } = {}, token?: string | null) {
-  return request<FeedUpdate[]>("/api/feed", { query: { categoryId: params.categoryId }, token });
+  return request<FeedUpdate[]>("/api/feed", {
+    query: { categoryId: params.categoryId },
+    token,
+    publicCache: true,
+  });
 }
 
 export function likePostRequest(token: string, updateId: number) {
@@ -606,6 +617,7 @@ export function createChallengeRequest(token: string, payload: CreateChallengePa
 
 export function listChallengesRequest(params: ListChallengesParams = {}) {
   return request<Challenge[]>("/api/challenges", {
+    publicCache: true,
     query: {
       q: params.q,
       sdgIds: params.sdgIds?.length ? params.sdgIds.join(",") : undefined,
@@ -615,7 +627,7 @@ export function listChallengesRequest(params: ListChallengesParams = {}) {
 }
 
 export function getChallengeRequest(id: number) {
-  return request<Challenge>(`/api/challenges/${id}`);
+  return request<Challenge>(`/api/challenges/${id}`, { publicCache: true });
 }
 
 export function updateChallengeRequest(
@@ -649,7 +661,7 @@ export function listMyClassGroupsRequest(token: string) {
 // no auth middleware at all, so `token` is accepted only for call-site
 // consistency with the other tiered-read requests; it's never read.
 export function searchClassGroupsRequest(q?: string, token?: string | null) {
-  return request<ClassGroup[]>("/api/class-groups", { token, query: { q } });
+  return request<ClassGroup[]>("/api/class-groups", { token, query: { q }, publicCache: true });
 }
 
 export function listJoinedClassGroupsRequest(token: string) {

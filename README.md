@@ -33,3 +33,9 @@ npm run preview
 ```
 
 Abrí la URL local que muestra Vite Preview (por defecto `http://localhost:4173`) en Chrome y revisá la opción de instalación de Praxis.
+
+## Uso sin conexión
+
+Praxis conserva en Cache Storage algunas lecturas públicas (catálogos, retos, proyectos, grupos de clase y el feed anónimo) con estrategia Network First y vigencia máxima de siete días. Como la API se despliega en un origen distinto al frontend, esta caché se gestiona desde el cliente y no mediante intercepción del Service Worker. Si falla la red, muestra la respuesta pública visitada anteriormente. Las solicitudes con encabezado `Authorization` nunca se guardan en esa caché; el resto de datos privados requiere conexión.
+
+Los avances creados sin conexión se guardan en IndexedDB, asociados a la cuenta actual y al proyecto. Para iniciar un borrador offline, el formulario y el proyecto deben haberse cargado antes de perder la conexión. Por ahora solo se conserva el texto, no adjuntos ni enlaces. Al recuperar la conexión, cada borrador requiere que la persona elija **Publicar borrador** y confirme; nunca se envía automáticamente.

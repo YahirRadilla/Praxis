@@ -49,9 +49,12 @@ import {
 } from "../hooks/useTeam";
 import { useActivities } from "../hooks/useActivities";
 import { useProgressUpdates, useCreateProgressUpdate } from "../hooks/useProgressUpdates";
+import { useOnlineStatus } from "../hooks/useOnlineStatus";
 import { useDictamenes, useCreateDictamen } from "../hooks/useDictamenes";
 import { useRequiredFieldHint } from "../hooks/useRequiredFieldHint";
 import { getErrorMessage, uploadFileRequest } from "../services/api";
+import { saveOfflineProgressDraft } from "../services/offlineProgressDrafts";
+import OfflineProgressDrafts from "../components/feed/OfflineProgressDrafts";
 import StatusPill from "../components/StatusPill";
 import {
   CARD_SHADOW,
@@ -166,6 +169,7 @@ function ProjectDetail() {
   const removeTeamMember = useRemoveTeamMember(projectId);
   const createProgressUpdate = useCreateProgressUpdate(projectId);
   const createDictamen = useCreateDictamen(projectId);
+  const isOnline = useOnlineStatus();
   const { data: savedProjects } = useSavedProjects();
   const saveProject = useSaveProject();
   const unsaveProject = useUnsaveProject();
@@ -177,6 +181,8 @@ function ProjectDetail() {
   const [evidenceMode, setEvidenceMode] = useState<"link" | "file">("link");
   const [evidenceAttachments, setEvidenceAttachments] = useState<EvidenceAttachment[]>([]);
   const [showProgressForm, setShowProgressForm] = useState(false);
+  const [draftsRefresh, setDraftsRefresh] = useState(0);
+  const [isSavingProgressDraft, setIsSavingProgressDraft] = useState(false);
   const [inviteUser, setInviteUser] = useState<ProjectPersonRef | null>(null);
   const [teacherInviteUser, setTeacherInviteUser] = useState<ProjectPersonRef | null>(null);
   const [organizationInviteUser, setOrganizationInviteUser] = useState<ProjectPersonRef | null>(null);
@@ -448,9 +454,37 @@ function ProjectDetail() {
     );
   }
 
-  function handleCreateProgressUpdate(e: FormEvent) {
+  async function handleCreateProgressUpdate(e: FormEvent) {
     e.preventDefault();
     if (!validateRequired([{ key: "progressText", value: progressText }])) return;
+
+    if (!isOnline) {
+      if (isSavingProgressDraft) return;
+      if (evidenceUrl.trim() || evidenceAttachments.length > 0) {
+        toast.error("Sin conexión solo se pueden guardar borradores de texto. Quita los adjuntos y el enlace.");
+        return;
+      }
+      if (!user) return;
+      setIsSavingProgressDraft(true);
+      try {
+        await saveOfflineProgressDraft({
+          userId: user.id,
+          projectId,
+          projectName: project?.name ?? `Proyecto ${projectId}`,
+          text: progressText,
+        });
+        setDraftsRefresh((current) => current + 1);
+        toast.success("Avance guardado en este dispositivo; no se publicará automáticamente.");
+        setProgressText("");
+        setShowProgressForm(false);
+      } catch {
+        toast.error("No se pudo guardar el borrador sin conexión en este dispositivo.");
+      } finally {
+        setIsSavingProgressDraft(false);
+      }
+      return;
+    }
+
     const fileEvidence = evidenceAttachments
       .filter((a): a is EvidenceAttachment & { result: NonNullable<EvidenceAttachment["result"]> } =>
         a.status === "done" && !!a.result,
@@ -990,13 +1024,28 @@ function ProjectDetail() {
                       type="submit"
                       disabled={
                         createProgressUpdate.isPending ||
+                        isSavingProgressDraft ||
                         evidenceAttachments.some((a) => a.status === "uploading")
                       }
                       className={`self-start rounded-full text-[12px] font-bold px-4 py-2 cursor-pointer disabled:opacity-60 ${PRIMARY_BUTTON}`}
                     >
-                      {createProgressUpdate.isPending ? "Guardando…" : "Publicar"}
+                      {createProgressUpdate.isPending
+                        ? "Guardando…"
+                        : isSavingProgressDraft
+                          ? "Guardando…"
+                          : isOnline
+                            ? "Publicar"
+                            : "Guardar borrador"}
                     </button>
                   </form>
+                )}
+
+                {user && isMember && (
+                  <OfflineProgressDrafts
+                    userId={user.id}
+                    projectId={projectId}
+                    refreshKey={draftsRefresh}
+                  />
                 )}
 
                 <div className="flex flex-col gap-3">

@@ -5,10 +5,13 @@ import { useAuth } from "../../context/AuthContext";
 import { useMyProjects } from "../../hooks/useProjects";
 import { useCreateFeedPost } from "../../hooks/useProgressUpdates";
 import { useRequiredFieldHint } from "../../hooks/useRequiredFieldHint";
+import { useOnlineStatus } from "../../hooks/useOnlineStatus";
 import { getErrorMessage, uploadFileRequest } from "../../services/api";
+import { saveOfflineProgressDraft } from "../../services/offlineProgressDrafts";
 import { CARD_SHADOW, PRIMARY_BUTTON } from "../../utils/statusStyles";
 import AttachmentPreviewGrid from "../evidence/AttachmentPreviewGrid";
 import FieldValidationHint from "../FieldValidationHint";
+import OfflineProgressDrafts from "./OfflineProgressDrafts";
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 const MAX_IMAGES_PER_POST = 6;
@@ -44,6 +47,7 @@ function FeedComposer() {
   // show up here even though `useMyProjects` includes it.
   const postableProjects = myProjects?.filter((p) => p.viewer?.canPost);
   const createFeedPost = useCreateFeedPost();
+  const isOnline = useOnlineStatus();
   const { hintMessage, validateRequired, dismissHint, isHintVisible } = useRequiredFieldHint();
 
   const [open, setOpen] = useState(false);
@@ -51,6 +55,8 @@ function FeedComposer() {
   const [text, setText] = useState("");
   const [evidenceUrl, setEvidenceUrl] = useState("");
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
+  const [draftsRefresh, setDraftsRefresh] = useState(0);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Object-URL lifecycle for attachment thumbnails/previews is owned
@@ -130,13 +136,40 @@ function FeedComposer() {
     setAttachments([]);
   }
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!projectId) {
       toast.error("Elige a qué proyecto pertenece este avance.");
       return;
     }
     if (!validateRequired([{ key: "text", value: text }])) return;
+
+    if (!isOnline) {
+      if (isSavingDraft) return;
+      if (attachments.length > 0 || evidenceUrl.trim()) {
+        toast.error("Sin conexión solo se pueden guardar borradores de texto. Quita los adjuntos y el enlace.");
+        return;
+      }
+      setIsSavingDraft(true);
+      try {
+        await saveOfflineProgressDraft({
+          userId: user!.id,
+          projectId,
+          projectName: postableProjects?.find((project) => project.id === projectId)?.name
+            ?? `Proyecto ${projectId}`,
+          text,
+        });
+        setDraftsRefresh((current) => current + 1);
+        toast.success("Avance guardado en este dispositivo; no se publicará automáticamente.");
+        setText("");
+        setOpen(false);
+      } catch {
+        toast.error("No se pudo guardar el borrador sin conexión en este dispositivo.");
+      } finally {
+        setIsSavingDraft(false);
+      }
+      return;
+    }
 
     const fileEvidence = attachments
       .filter((a): a is ComposerAttachment & { result: NonNullable<ComposerAttachment["result"]> } =>
@@ -175,7 +208,7 @@ function FeedComposer() {
   if (!user) return null;
 
   return (
-    <div className={`bg-paper-raised border border-rule rounded-xl p-4 ${CARD_SHADOW}`}>
+    <div className={`flex flex-col gap-3 bg-paper-raised border border-rule rounded-xl p-4 ${CARD_SHADOW}`}>
       {!open ? (
         <button
           type="button"
@@ -250,15 +283,22 @@ function FeedComposer() {
               </button>
               <button
                 type="submit"
-                disabled={createFeedPost.isPending || hasUploadingAttachment}
+                disabled={createFeedPost.isPending || hasUploadingAttachment || isSavingDraft}
                 className={`rounded-full text-[12.5px] font-bold py-2 px-5 disabled:opacity-60 ${PRIMARY_BUTTON}`}
               >
-                {createFeedPost.isPending ? "Publicando…" : "Publicar"}
+                {createFeedPost.isPending
+                  ? "Publicando…"
+                  : isSavingDraft
+                    ? "Guardando…"
+                    : isOnline
+                      ? "Publicar"
+                      : "Guardar borrador"}
               </button>
             </div>
           </div>
         </form>
       )}
+      <OfflineProgressDrafts userId={user.id} refreshKey={draftsRefresh} />
     </div>
   );
 }

@@ -11,5 +11,5 @@ class ResizeObserverStub {
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
 
 afterEach(() => {
-  localStorage.clear();
+  globalThis.localStorage?.clear();
 });

@@ -30,6 +30,7 @@ import { classGroupCounts, CLASS_GROUP_BAND_COLOR } from "../utils/classGroup";
 import { isPreviewableImage, isPreviewablePdf, toPreviewEvidence } from "../utils/mimePreview";
 import { CARD_SHADOW, PRIMARY_BUTTON } from "../utils/statusStyles";
 import { pluralize } from "../utils/text";
+import SharePublicButton from "../components/SharePublicButton";
 
 function formatResourceSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -390,15 +391,18 @@ function GrupoClaseDetalle() {
               <>
                 <div className="flex items-start justify-between gap-3">
                   <h1 className="font-heading text-[22px] font-bold text-ink m-0">{classGroup.name}</h1>
-                  {isOwner && (
-                    <button
-                      type="button"
-                      onClick={handleStartEdit}
-                      className="text-[12.5px] font-semibold text-accent-primary cursor-pointer shrink-0"
-                    >
-                      Editar
-                    </button>
-                  )}
+                  <div className="flex items-center gap-3 shrink-0">
+                    <SharePublicButton title={classGroup.name} />
+                    {isOwner && (
+                      <button
+                        type="button"
+                        onClick={handleStartEdit}
+                        className="text-[12.5px] font-semibold text-accent-primary cursor-pointer"
+                      >
+                        Editar
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <p className="text-[14px] text-ink-soft leading-relaxed m-0 whitespace-pre-line">
                   {classGroup.description}

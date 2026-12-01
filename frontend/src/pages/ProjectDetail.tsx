@@ -55,6 +55,7 @@ import { useRequiredFieldHint } from "../hooks/useRequiredFieldHint";
 import { getErrorMessage, uploadFileRequest } from "../services/api";
 import { saveOfflineProgressDraft } from "../services/offlineProgressDrafts";
 import OfflineProgressDrafts from "../components/feed/OfflineProgressDrafts";
+import SharePublicButton from "../components/SharePublicButton";
 import StatusPill from "../components/StatusPill";
 import {
   CARD_SHADOW,
@@ -721,6 +722,7 @@ function ProjectDetail() {
 
   const headerActions = (
     <>
+      {project.visibility === "PUBLIC" && <SharePublicButton title={project.name} variant="banner" />}
       {isOwner && !project.archived && (
         <BannerUploader
           hasBanner={!!project.bannerUrl}

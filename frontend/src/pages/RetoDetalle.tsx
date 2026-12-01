@@ -7,6 +7,7 @@ import { useAuth } from "../context/AuthContext";
 import { useChallenge, useUpdateChallenge } from "../hooks/useChallenges";
 import { CARD_SHADOW, PRIMARY_BUTTON } from "../utils/statusStyles";
 import { getChipTextColor } from "../utils/chipTextColor";
+import SharePublicButton from "../components/SharePublicButton";
 
 function RetoDetalle() {
   const { id } = useParams();
@@ -71,10 +72,16 @@ function RetoDetalle() {
           )}
           {canEditBanner && (
             <div className="absolute top-4 right-4 z-20 flex gap-2">
+              <SharePublicButton title={challenge.title} variant="banner" />
               <BannerUploader
                 hasBanner={!!challenge.bannerUrl}
                 onSave={(bannerUrl) => updateChallenge.mutateAsync({ bannerUrl })}
               />
+            </div>
+          )}
+          {!canEditBanner && (
+            <div className="absolute top-4 right-4 z-20">
+              <SharePublicButton title={challenge.title} variant="banner" />
             </div>
           )}
           <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(10,12,10,0.82),rgba(10,12,10,0)_60%)]" />

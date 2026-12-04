@@ -8,6 +8,7 @@ import {
   useNotifications,
   useUnreadNotificationCount,
 } from "../hooks/useNotifications";
+import PushNotificationsToggle from "./PushNotificationsToggle";
 import { CARD_SHADOW } from "../utils/statusStyles";
 import { timeAgo } from "../utils/text";
 import type { Notification } from "../types/notification";
@@ -101,6 +102,9 @@ function NotificationBell({ className }: NotificationBellProps) {
             </button>
           </MenuItem>
         ))}
+
+        <div className="mt-1 border-t border-rule" />
+        <PushNotificationsToggle />
       </MenuItems>
     </Menu>
   );

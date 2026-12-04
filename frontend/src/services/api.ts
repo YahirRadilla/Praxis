@@ -753,6 +753,28 @@ export function markAllNotificationsReadRequest(token: string) {
   return request<void>("/api/notifications/read-all", { method: "POST", token });
 }
 
+// --- Web Push ------------------------------------------------------------------
+
+export function getVapidPublicKeyRequest() {
+  return request<{ publicKey: string | null }>("/api/notifications/push/vapid-public-key");
+}
+
+export function savePushSubscriptionRequest(token: string, subscription: PushSubscriptionJSON) {
+  return request<{ ok: true }>("/api/notifications/push/subscriptions", {
+    method: "POST",
+    token,
+    body: subscription,
+  });
+}
+
+export function deletePushSubscriptionRequest(token: string, endpoint: string) {
+  return request<void>("/api/notifications/push/subscriptions", {
+    method: "DELETE",
+    token,
+    body: { endpoint },
+  });
+}
+
 // --- Conversations ---------------------------------------------------------
 
 export function listConversationsRequest(token: string, box: "inbox" | "requests" = "inbox") {

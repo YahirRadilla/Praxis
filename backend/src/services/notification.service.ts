@@ -7,20 +7,25 @@ import {
   markNotificationRead,
 } from "../repositories/notification.repository";
 import { HttpError } from "../types/http-error";
+import { pushForNotification } from "./push.service";
 
 /**
  * Thin helper other services call right after the event they want surfaced
  * (a team request created, an activity assignee added, a Dictamen emitted,
- * ...). Intentionally fire-and-forget from the caller's perspective: it just
- * inserts a row, no delivery channel beyond this table.
+ * ...). Inserts the in-app inbox row and, for the types listed in
+ * `PUSH_ENABLED_TYPES`, also sends a system notice to the user's devices.
+ * The push is not awaited and never throws, so a slow or failing push
+ * service can't delay or break the action that triggered the notification.
  */
-export function notifyUser(
+export async function notifyUser(
   userId: number,
   type: NotificationType,
   message: string,
   link: string,
 ) {
-  return createNotification({ userId, type, message, link });
+  const notification = await createNotification({ userId, type, message, link });
+  void pushForNotification(notification);
+  return notification;
 }
 
 export async function listNotifications(userId: number, unreadOnly?: boolean) {

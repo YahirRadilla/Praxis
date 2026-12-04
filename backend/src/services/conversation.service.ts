@@ -13,6 +13,7 @@ import {
   updateConversationStatus,
 } from "../repositories/conversation.repository";
 import { notifyUser } from "./notification.service";
+import { sendPushToUser } from "./push.service";
 import { HttpError } from "../types/http-error";
 import type { SendMessageInput } from "../schemas/conversation.schema";
 
@@ -142,6 +143,22 @@ export async function sendMessage(senderId: number, input: SendMessageInput) {
 
   const message = await appendMessage(existing.id, senderId, text, nextStatus);
   const updated = await findConversationById(existing.id, senderId);
+
+  // New message in a conversation the recipient already accepted (or is
+  // accepting with this reply): system notice only, no inbox row — the
+  // messages badge already counts unread chat messages. While the request is
+  // still PENDING the recipient already got MESSAGE_REQUEST_RECEIVED, so the
+  // initiator's follow-ups don't notify again.
+  const recipientAccepted = existing.status === "ACCEPTED" || nextStatus === "ACCEPTED";
+  if (recipientAccepted) {
+    const sender = await findChatUser(senderId);
+    void sendPushToUser(recipientId, {
+      title: sender?.name ?? "Nuevo mensaje",
+      body: text.length > 140 ? `${text.slice(0, 139)}…` : text,
+      url: `/mensajes/${senderId}`,
+      tag: `conversation-${existing.id}`,
+    });
+  }
 
   return {
     conversation: toSummary(updated as ConversationWithRelations, senderId),

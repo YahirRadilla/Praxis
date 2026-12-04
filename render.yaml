@@ -43,6 +43,16 @@ services:
         sync: false
       - key: R2_PUBLIC_URL
         sync: false
+      # Web Push (avisos del sistema). Generate the pair once with
+      # `npx web-push generate-vapid-keys` and keep it stable: rotating it
+      # invalidates every saved subscription. VAPID_SUBJECT is a contact
+      # URL for push services, e.g. mailto:soporte@tu-dominio.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
 
   - type: web
     name: praxis-frontend

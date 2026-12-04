@@ -39,14 +39,20 @@ export default defineConfig({
                     },
                 ],
             },
-            workbox: {
+            // Own Service Worker (src/sw.ts) so it can handle Web Push. The
+            // precache, cleanupOutdatedCaches, the index.html navigation fallback
+            // (with /api/ denied) and skipWaiting/clientsClaim for autoUpdate are
+            // implemented there, matching the former generateSW options.
+            strategies: "injectManifest",
+            srcDir: "src",
+            filename: "sw.ts",
+            injectManifest: {
                 globPatterns: ["**/*.{js,css,html,ico,png,svg,webmanifest}"],
-                navigateFallback: "/index.html",
-                navigateFallbackDenylist: [/^\/api\//],
-                cleanupOutdatedCaches: true,
             },
             devOptions: {
-                enabled: false,
+                enabled: true,
+                type: "module",
+                navigateFallback: "index.html",
             },
         }),
     ],

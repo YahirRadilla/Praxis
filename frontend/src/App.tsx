@@ -26,10 +26,12 @@ import RequireAuth from "./components/RequireAuth";
 import RequireAccountType from "./components/RequireAccountType";
 import { CHALLENGE_CREATOR_TYPES } from "./utils/challengeCreators";
 import NotFound from "./pages/NotFound";
+import PushNavigationListener from "./components/PushNavigationListener";
 
 function App() {
   return (
     <BrowserRouter>
+      <PushNavigationListener />
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/register" element={<Register />} />

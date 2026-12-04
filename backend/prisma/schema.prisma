@@ -119,6 +119,7 @@ model User {
   activityAttachments     ActivityAttachment[]
   activityComments        ActivityComment[]
   notifications           Notification[]
+  pushSubscriptions       PushSubscription[]
   projectResources        ProjectResource[]
   classGroupResources     ClassGroupResource[]
   classGroupMemberships   ClassGroupMember[]
@@ -653,4 +654,22 @@ model Notification {
 
   @@index([userId, read])
   @@map("notifications")
+}
+
+/// One Web Push subscription per browser/device. `endpoint` is unique: if a
+/// different user logs in on the same browser and enables push, the row is
+/// reassigned to them instead of duplicated.
+model PushSubscription {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }

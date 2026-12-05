@@ -39,3 +39,51 @@ Abrí la URL local que muestra Vite Preview (por defecto `http://localhost:4173`
 Praxis conserva en Cache Storage algunas lecturas públicas (catálogos, retos, proyectos, grupos de clase y el feed anónimo) con estrategia Network First y vigencia máxima de siete días. Como la API se despliega en un origen distinto al frontend, esta caché se gestiona desde el cliente y no mediante intercepción del Service Worker. Si falla la red, muestra la respuesta pública visitada anteriormente. Las solicitudes con encabezado `Authorization` nunca se guardan en esa caché; el resto de datos privados requiere conexión.
 
 Los avances creados sin conexión se guardan en IndexedDB, asociados a la cuenta actual y al proyecto. Para iniciar un borrador offline, el formulario y el proyecto deben haberse cargado antes de perder la conexión. Por ahora solo se conserva el texto, no adjuntos ni enlaces. Al recuperar la conexión, cada borrador requiere que la persona elija **Publicar borrador** y confirme; nunca se envía automáticamente.
+
+## Avisos push
+
+Praxis puede enviar avisos del sistema para mensajes nuevos, solicitudes de mensaje, solicitudes e invitaciones de equipo y actividades asignadas. Reutiliza los mismos eventos que llenan la bandeja de notificaciones (`notifyUser` en `backend/src/services/notification.service.ts`), así que no hay reglas duplicadas. Los mensajes nuevos en una conversación ya aceptada solo generan el aviso del sistema, sin fila en la bandeja: el contador de mensajes ya los muestra.
+
+### Configurar las claves VAPID
+
+Generá un par de claves una sola vez:
+
+```
+cd backend
+npx web-push generate-vapid-keys
+```
+
+Agregalas a `backend/.env` (en Render, en las variables de entorno del servicio `praxis-backend`):
+
+```
+VAPID_PUBLIC_KEY=<clave pública>
+VAPID_PRIVATE_KEY=<clave privada>
+VAPID_SUBJECT=mailto:<correo de contacto>
+```
+
+Si falta alguna, el backend no envía avisos push y todo lo demás sigue funcionando con la bandeja de la app. No cambies las claves una vez en producción: cambiarlas invalida todas las suscripciones guardadas y cada persona tendría que volver a activar los avisos. Usá claves distintas para desarrollo y producción.
+
+### Cómo se activan
+
+- El permiso del navegador solo se pide cuando la persona activa **Avisos en este dispositivo**, al pie del panel de la campana. Nunca al abrir la app.
+- Si el navegador no admite push, si la persona rechazó el permiso o si usa iPhone/iPad sin haber agregado Praxis a la pantalla de inicio, el panel lo explica y las notificaciones siguen apareciendo en la bandeja.
+- Al tocar un aviso se abre la conversación, solicitud o actividad correspondiente y la notificación queda marcada como leída.
+- Cerrar sesión desactiva los avisos en ese dispositivo.
+
+Las suscripciones se guardan en la tabla `push_subscriptions`. Solo se aceptan endpoints de los servicios push de Chrome, Firefox, Edge y Safari, con un máximo de 10 dispositivos por cuenta: al activar uno nuevo se descarta el más antiguo. Las que el servicio push informa como vencidas se borran solas.
+
+### Probarlo localmente
+
+El Service Worker es propio (`frontend/src/sw.ts`, estrategia `injectManifest` de vite-plugin-pwa). Además de los avisos, mantiene la precarga del shell y el fallback a `index.html`. Funciona tanto con `npm run dev` como con `npm run build && npm run preview`, en `localhost` o sobre HTTPS. Para verlo de punta a punta, activá los avisos en un navegador y, con otra cuenta en otro navegador, enviá un mensaje o asigná una actividad.
+
+Para correr los tests del backend hace falta la base `praxis_test` y un `backend/.env.test` (ignorado por git) con `DATABASE_URL` apuntando a ella y un `JWT_SECRET`:
+
+```
+docker compose exec postgres psql -U praxis -d postgres -c "CREATE DATABASE praxis_test OWNER praxis;"
+cd backend
+printf 'DATABASE_URL="postgresql://praxis:praxis@localhost:5433/praxis_test"\nJWT_SECRET=test-secret-local\n' > .env.test
+DATABASE_URL="postgresql://praxis:praxis@localhost:5433/praxis_test" npx prisma migrate deploy
+npm test
+```
+
+En Node 25 o superior, los tests del frontend requieren `NODE_OPTIONS=--no-experimental-webstorage`: el `localStorage` propio de Node tapa al de jsdom.

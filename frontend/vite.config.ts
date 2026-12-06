@@ -10,6 +10,8 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
+      // Load registerSW.js with `defer` so it doesn't block the first render.
+      injectRegister: "script-defer",
       includeAssets: [
         "favicon.ico",
         "favicon-16.png",

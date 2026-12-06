@@ -150,8 +150,8 @@ function Register() {
       </form>
 
       <div className="flex items-center gap-4">
-        <img src={uabcsSeal} alt="UABCS" className="h-11 object-contain" />
-        <img src={dascLockup} alt="DASC" className="h-8 object-contain" />
+        <img src={uabcsSeal} alt="UABCS" width={49} height={44} className="h-11 w-auto object-contain" />
+        <img src={dascLockup} alt="DASC" width={36} height={32} className="h-8 w-auto object-contain" />
       </div>
     </main>
   );

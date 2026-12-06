@@ -153,326 +153,328 @@ function CreateProject() {
   return (
     <div className="min-h-dvh flex flex-col bg-surface-ground">
       <Navbar />
+      <main className="contents">
 
-      <div className="flex-1 flex flex-col md:flex-row gap-8 px-4 md:px-8 py-8 max-w-[1100px] mx-auto w-full items-stretch md:items-start">
-        <aside className="w-full md:w-[220px] md:shrink-0 md:sticky md:top-8 flex flex-col gap-4">
-          <div className={`bg-paper-raised border border-rule rounded-xl p-4 flex flex-col gap-2 ${CARD_SHADOW}`}>
-            <h2 className="font-heading text-[14px] font-bold text-ink m-0">Crear proyecto</h2>
-          </div>
+        <div className="flex-1 flex flex-col md:flex-row gap-8 px-4 md:px-8 py-8 max-w-[1100px] mx-auto w-full items-stretch md:items-start">
+          <aside className="w-full md:w-[220px] md:shrink-0 md:sticky md:top-8 flex flex-col gap-4">
+            <div className={`bg-paper-raised border border-rule rounded-xl p-4 flex flex-col gap-2 ${CARD_SHADOW}`}>
+              <h2 className="font-heading text-[14px] font-bold text-ink m-0">Crear proyecto</h2>
+            </div>
 
-          <nav className={`bg-paper-raised border border-rule rounded-xl p-2 flex flex-col ${CARD_SHADOW}`}>
-            {SECTIONS.map((section) => (
-              <a
-                key={section.id}
-                href={`#${section.id}`}
-                onClick={() => {
-                  setActiveSection(section.id);
-                  suppressScrollRef.current = true;
-                  window.setTimeout(() => {
-                    suppressScrollRef.current = false;
-                  }, 600);
-                }}
-                className={`rounded-lg px-3 py-2.5 text-[12.5px] border-l-[3px] ${
-                  activeSection === section.id
-                    ? "bg-surface-ground font-semibold text-accent-primary border-accent-primary"
-                    : "text-ink-soft border-transparent hover:bg-surface-ground"
-                }`}
-              >
-                {section.label}
-              </a>
-            ))}
-          </nav>
-        </aside>
+            <nav className={`bg-paper-raised border border-rule rounded-xl p-2 flex flex-col ${CARD_SHADOW}`}>
+              {SECTIONS.map((section) => (
+                <a
+                  key={section.id}
+                  href={`#${section.id}`}
+                  onClick={() => {
+                    setActiveSection(section.id);
+                    suppressScrollRef.current = true;
+                    window.setTimeout(() => {
+                      suppressScrollRef.current = false;
+                    }, 600);
+                  }}
+                  className={`rounded-lg px-3 py-2.5 text-[12.5px] border-l-[3px] ${
+                    activeSection === section.id
+                      ? "bg-surface-ground font-semibold text-accent-primary border-accent-primary"
+                      : "text-ink-soft border-transparent hover:bg-surface-ground"
+                  }`}
+                >
+                  {section.label}
+                </a>
+              ))}
+            </nav>
+          </aside>
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex-1 min-w-0 flex flex-col gap-6">
-          <section
-            id="info"
-            ref={(el) => {
-              sectionRefs.current.info = el;
-            }}
-            className={`flex flex-col gap-4 bg-paper-raised border border-rule rounded-xl p-6 scroll-mt-8 ${CARD_SHADOW}`}
-          >
-            <h2 className="font-heading text-[16px] font-bold text-ink m-0">Información del proyecto</h2>
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex-1 min-w-0 flex flex-col gap-6">
+            <section
+              id="info"
+              ref={(el) => {
+                sectionRefs.current.info = el;
+              }}
+              className={`flex flex-col gap-4 bg-paper-raised border border-rule rounded-xl p-6 scroll-mt-8 ${CARD_SHADOW}`}
+            >
+              <h2 className="font-heading text-[16px] font-bold text-ink m-0">Información del proyecto</h2>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12.5px] font-semibold text-ink">Nombre del proyecto</span>
-              <input
-                type="text"
-                {...register("name")}
-                className={`${FIELD_CLASS} ${
-                  errors.name ? "border-danger focus:outline-danger" : "border-rule focus:outline-accent-primary"
-                }`}
-              />
-              <FieldError message={errors.name?.message} />
-            </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[12.5px] font-semibold text-ink">Nombre del proyecto</span>
+                <input
+                  type="text"
+                  {...register("name")}
+                  className={`${FIELD_CLASS} ${
+                    errors.name ? "border-danger focus:outline-danger" : "border-rule focus:outline-accent-primary"
+                  }`}
+                />
+                <FieldError message={errors.name?.message} />
+              </label>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12.5px] font-semibold text-ink">Descripción</span>
-              <textarea
-                rows={3}
-                {...register("description")}
-                className={`${FIELD_CLASS} resize-none ${
-                  errors.description
-                    ? "border-danger focus:outline-danger"
-                    : "border-rule focus:outline-accent-primary"
-                }`}
-              />
-              <FieldError message={errors.description?.message} />
-            </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[12.5px] font-semibold text-ink">Descripción</span>
+                <textarea
+                  rows={3}
+                  {...register("description")}
+                  className={`${FIELD_CLASS} resize-none ${
+                    errors.description
+                      ? "border-danger focus:outline-danger"
+                      : "border-rule focus:outline-accent-primary"
+                  }`}
+                />
+                <FieldError message={errors.description?.message} />
+              </label>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12.5px] font-semibold text-ink">Problemática que atiende</span>
-              <textarea
-                rows={2}
-                {...register("problemStatement")}
-                className={`${FIELD_CLASS} resize-none ${
-                  errors.problemStatement
-                    ? "border-danger focus:outline-danger"
-                    : "border-rule focus:outline-accent-primary"
-                }`}
-              />
-              <FieldError message={errors.problemStatement?.message} />
-            </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[12.5px] font-semibold text-ink">Problemática que atiende</span>
+                <textarea
+                  rows={2}
+                  {...register("problemStatement")}
+                  className={`${FIELD_CLASS} resize-none ${
+                    errors.problemStatement
+                      ? "border-danger focus:outline-danger"
+                      : "border-rule focus:outline-accent-primary"
+                  }`}
+                />
+                <FieldError message={errors.problemStatement?.message} />
+              </label>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12.5px] font-semibold text-ink">Objetivos</span>
-              <textarea
-                rows={2}
-                {...register("objectives")}
-                className={`${FIELD_CLASS} resize-none ${
-                  errors.objectives
-                    ? "border-danger focus:outline-danger"
-                    : "border-rule focus:outline-accent-primary"
-                }`}
-              />
-              <FieldError message={errors.objectives?.message} />
-            </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[12.5px] font-semibold text-ink">Objetivos</span>
+                <textarea
+                  rows={2}
+                  {...register("objectives")}
+                  className={`${FIELD_CLASS} resize-none ${
+                    errors.objectives
+                      ? "border-danger focus:outline-danger"
+                      : "border-rule focus:outline-accent-primary"
+                  }`}
+                />
+                <FieldError message={errors.objectives?.message} />
+              </label>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {linkedClassGroupId ? (
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[12.5px] font-semibold text-ink">Docente</span>
-                  <p className="text-[12.5px] text-ink-faint m-0 rounded-lg border border-rule bg-surface-ground px-3.5 py-3">
-                    {linkedClassGroup
-                      ? `${linkedClassGroup.teacher.name} quedará vinculado como evaluador, sin invitación, por ser el docente de este grupo de clase.`
-                      : "El docente del grupo de clase quedará vinculado como evaluador automáticamente."}
-                  </p>
-                </div>
-              ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {linkedClassGroupId ? (
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[12.5px] font-semibold text-ink">Docente</span>
+                    <p className="text-[12.5px] text-ink-faint m-0 rounded-lg border border-rule bg-surface-ground px-3.5 py-3">
+                      {linkedClassGroup
+                        ? `${linkedClassGroup.teacher.name} quedará vinculado como evaluador, sin invitación, por ser el docente de este grupo de clase.`
+                        : "El docente del grupo de clase quedará vinculado como evaluador automáticamente."}
+                    </p>
+                  </div>
+                ) : (
+                  <UserPicker
+                    accountType="TEACHER"
+                    label="Docente (opcional)"
+                    placeholder="Buscar un docente"
+                    value={teacher}
+                    onChange={setTeacher}
+                  />
+                )}
                 <UserPicker
-                  accountType="TEACHER"
-                  label="Docente (opcional)"
-                  placeholder="Buscar un docente"
-                  value={teacher}
-                  onChange={setTeacher}
+                  accountType="ORGANIZATION"
+                  label="Organización (opcional)"
+                  placeholder="Buscar una organización"
+                  value={organization}
+                  onChange={setOrganization}
+                />
+              </div>
+              {/* Scoped to the moment a pick is made, instead of a permanent
+                  disclaimer under empty pickers. */}
+              {(teacher || organization) && (
+                <p className="text-[12px] text-ink-faint m-0">
+                  Le enviaremos una invitación; quedará vinculado cuando acepte.
+                </p>
+              )}
+            </section>
+
+            <section
+              id="categorias"
+              ref={(el) => {
+                sectionRefs.current.categorias = el;
+              }}
+              className={`flex flex-col gap-3 bg-paper-raised border border-rule rounded-xl p-6 scroll-mt-8 ${CARD_SHADOW}`}
+            >
+              <div>
+                <h2 className="font-heading text-[16px] font-bold text-ink m-0">Categorías</h2>
+                <p className="text-[12.5px] text-ink-faint mt-1 mb-0">
+                  Elige de 1 a 3 categorías que describan la disciplina de tu proyecto.
+                </p>
+              </div>
+              {loadingCategories ? (
+                <p className="text-[12.5px] text-ink-soft">Cargando catálogo…</p>
+              ) : (
+                <Controller
+                  name="categoryIds"
+                  control={control}
+                  render={({ field }) => (
+                    <CategoryPicker categories={categories ?? []} value={field.value} onChange={field.onChange} />
+                  )}
                 />
               )}
-              <UserPicker
-                accountType="ORGANIZATION"
-                label="Organización (opcional)"
-                placeholder="Buscar una organización"
-                value={organization}
-                onChange={setOrganization}
-              />
-            </div>
-            {/* Scoped to the moment a pick is made, instead of a permanent
-                disclaimer under empty pickers. */}
-            {(teacher || organization) && (
-              <p className="text-[12px] text-ink-faint m-0">
-                Le enviaremos una invitación; quedará vinculado cuando acepte.
-              </p>
-            )}
-          </section>
+              <FieldError message={errors.categoryIds?.message as string | undefined} />
+            </section>
 
-          <section
-            id="categorias"
-            ref={(el) => {
-              sectionRefs.current.categorias = el;
-            }}
-            className={`flex flex-col gap-3 bg-paper-raised border border-rule rounded-xl p-6 scroll-mt-8 ${CARD_SHADOW}`}
-          >
-            <div>
-              <h2 className="font-heading text-[16px] font-bold text-ink m-0">Categorías</h2>
-              <p className="text-[12.5px] text-ink-faint mt-1 mb-0">
-                Elige de 1 a 3 categorías que describan la disciplina de tu proyecto.
-              </p>
-            </div>
-            {loadingCategories ? (
-              <p className="text-[12.5px] text-ink-soft">Cargando catálogo…</p>
-            ) : (
-              <Controller
-                name="categoryIds"
-                control={control}
-                render={({ field }) => (
-                  <CategoryPicker categories={categories ?? []} value={field.value} onChange={field.onChange} />
-                )}
-              />
-            )}
-            <FieldError message={errors.categoryIds?.message as string | undefined} />
-          </section>
-
-          <section
-            id="sdgs"
-            ref={(el) => {
-              sectionRefs.current.sdgs = el;
-            }}
-            className={`flex flex-col gap-3 bg-paper-raised border border-rule rounded-xl p-6 scroll-mt-8 ${CARD_SHADOW}`}
-          >
-            <div>
-              <h2 className="font-heading text-[16px] font-bold text-ink m-0">
-                Objetivos de Desarrollo Sostenible (opcional)
-              </h2>
-              <p className="text-[12.5px] text-ink-faint mt-1 mb-0">
-                Si tu proyecto atiende algún ODS, selecciónalo aquí.
-              </p>
-            </div>
-            {loadingSdgs ? (
-              <p className="text-[12.5px] text-ink-soft">Cargando catálogo…</p>
-            ) : (
-              <Controller
-                name="sdgIds"
-                control={control}
-                render={({ field }) => (
-                  <SdgPicker sdgs={sdgs ?? []} value={field.value} onChange={field.onChange} />
-                )}
-              />
-            )}
-            <FieldError message={errors.sdgIds?.message as string | undefined} />
-          </section>
-
-          <section
-            id="reto"
-            ref={(el) => {
-              sectionRefs.current.reto = el;
-            }}
-            className={`flex flex-col gap-3 bg-paper-raised border border-rule rounded-xl p-6 scroll-mt-8 ${CARD_SHADOW}`}
-          >
-            <div>
-              <h2 className="font-heading text-[16px] font-bold text-ink m-0">Vincular a un reto (opcional)</h2>
-              <p className="text-[12.5px] text-ink-faint mt-1 mb-0">
-                Si tu proyecto responde a un reto publicado por una organización, puedes vincularlo aquí.
-              </p>
-            </div>
-
-            {linkedChallengeId ? (
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-rule bg-surface-ground px-3.5 py-3">
-                <span className="text-[13px] text-ink">
-                  {linkedChallenge ? linkedChallenge.title : "Cargando reto…"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setLinkedChallengeId(null)}
-                  className="text-[12px] font-semibold text-accent-primary cursor-pointer shrink-0"
-                >
-                  Quitar
-                </button>
-              </div>
-            ) : (
-              <Link to="/retos" className="self-start text-[12.5px] font-semibold text-accent-primary">
-                Elegir un reto existente →
-              </Link>
-            )}
-          </section>
-
-          <section
-            id="grupo-clase"
-            ref={(el) => {
-              sectionRefs.current["grupo-clase"] = el;
-            }}
-            className={`flex flex-col gap-3 bg-paper-raised border border-rule rounded-xl p-6 scroll-mt-8 ${CARD_SHADOW}`}
-          >
-            <div>
-              <h2 className="font-heading text-[16px] font-bold text-ink m-0">Grupo de clase (opcional)</h2>
-              <p className="text-[12.5px] text-ink-faint mt-1 mb-0">
-                Si este proyecto es para un grupo de clase, puedes vincularlo aquí.
-              </p>
-            </div>
-
-            {linkedClassGroupId ? (
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-rule bg-surface-ground px-3.5 py-3">
-                <span className="text-[13px] text-ink">
-                  {linkedClassGroup ? linkedClassGroup.name : "Cargando grupo de clase…"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setLinkedClassGroupId(null)}
-                  className="text-[12px] font-semibold text-accent-primary cursor-pointer shrink-0"
-                >
-                  Quitar
-                </button>
-              </div>
-            ) : (
-              <Link to="/grupos-clase" className="self-start text-[12.5px] font-semibold text-accent-primary">
-                Elegir un grupo de clase existente →
-              </Link>
-            )}
-          </section>
-
-          <section
-            id="visibilidad"
-            ref={(el) => {
-              sectionRefs.current.visibilidad = el;
-            }}
-            className={`flex flex-col gap-4 bg-paper-raised border border-rule rounded-xl p-6 scroll-mt-8 ${CARD_SHADOW}`}
-          >
-            <h2 className="font-heading text-[16px] font-bold text-ink m-0">Visibilidad</h2>
-
-            <Controller
-              name="visibility"
-              control={control}
-              render={({ field }) => (
-                <div className="flex flex-col gap-2.5">
-                  <label
-                    className={`flex items-start gap-3 rounded-lg border p-3.5 cursor-pointer ${
-                      field.value === "PUBLIC" ? "border-accent-primary bg-surface-ground" : "border-rule"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      checked={field.value === "PUBLIC"}
-                      onChange={() => field.onChange("PUBLIC")}
-                      className="mt-1 accent-accent-primary"
-                    />
-                    <span className="flex flex-col gap-0.5">
-                      <span className="text-[13px] font-semibold text-ink">Público</span>
-                      <span className="text-[12px] text-ink-faint">
-                        Cualquier persona en Praxis puede verlo, incluido en Explorar.
-                      </span>
-                    </span>
-                  </label>
-                  <label
-                    className={`flex items-start gap-3 rounded-lg border p-3.5 cursor-pointer ${
-                      field.value === "PRIVATE" ? "border-accent-primary bg-surface-ground" : "border-rule"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      checked={field.value === "PRIVATE"}
-                      onChange={() => field.onChange("PRIVATE")}
-                      className="mt-1 accent-accent-primary"
-                    />
-                    <span className="flex flex-col gap-0.5">
-                      <span className="text-[13px] font-semibold text-ink">Privado</span>
-                      <span className="text-[12px] text-ink-faint">
-                        Solo tu equipo y tu evaluador lo ven. Puedes hacerlo público cuando quieras.
-                      </span>
-                    </span>
-                  </label>
-                </div>
-              )}
-            />
-
-            <button
-              type="submit"
-              disabled={createProject.isPending}
-              className={`self-end rounded-full text-[13.5px] font-bold py-3 px-6 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${PRIMARY_BUTTON}`}
+            <section
+              id="sdgs"
+              ref={(el) => {
+                sectionRefs.current.sdgs = el;
+              }}
+              className={`flex flex-col gap-3 bg-paper-raised border border-rule rounded-xl p-6 scroll-mt-8 ${CARD_SHADOW}`}
             >
-              {createProject.isPending ? "Creando…" : "Crear proyecto"}
-            </button>
-          </section>
-        </form>
-      </div>
+              <div>
+                <h2 className="font-heading text-[16px] font-bold text-ink m-0">
+                  Objetivos de Desarrollo Sostenible (opcional)
+                </h2>
+                <p className="text-[12.5px] text-ink-faint mt-1 mb-0">
+                  Si tu proyecto atiende algún ODS, selecciónalo aquí.
+                </p>
+              </div>
+              {loadingSdgs ? (
+                <p className="text-[12.5px] text-ink-soft">Cargando catálogo…</p>
+              ) : (
+                <Controller
+                  name="sdgIds"
+                  control={control}
+                  render={({ field }) => (
+                    <SdgPicker sdgs={sdgs ?? []} value={field.value} onChange={field.onChange} />
+                  )}
+                />
+              )}
+              <FieldError message={errors.sdgIds?.message as string | undefined} />
+            </section>
 
+            <section
+              id="reto"
+              ref={(el) => {
+                sectionRefs.current.reto = el;
+              }}
+              className={`flex flex-col gap-3 bg-paper-raised border border-rule rounded-xl p-6 scroll-mt-8 ${CARD_SHADOW}`}
+            >
+              <div>
+                <h2 className="font-heading text-[16px] font-bold text-ink m-0">Vincular a un reto (opcional)</h2>
+                <p className="text-[12.5px] text-ink-faint mt-1 mb-0">
+                  Si tu proyecto responde a un reto publicado por una organización, puedes vincularlo aquí.
+                </p>
+              </div>
+
+              {linkedChallengeId ? (
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-rule bg-surface-ground px-3.5 py-3">
+                  <span className="text-[13px] text-ink">
+                    {linkedChallenge ? linkedChallenge.title : "Cargando reto…"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLinkedChallengeId(null)}
+                    className="text-[12px] font-semibold text-accent-primary cursor-pointer shrink-0"
+                  >
+                    Quitar
+                  </button>
+                </div>
+              ) : (
+                <Link to="/retos" className="self-start text-[12.5px] font-semibold text-accent-primary">
+                  Elegir un reto existente →
+                </Link>
+              )}
+            </section>
+
+            <section
+              id="grupo-clase"
+              ref={(el) => {
+                sectionRefs.current["grupo-clase"] = el;
+              }}
+              className={`flex flex-col gap-3 bg-paper-raised border border-rule rounded-xl p-6 scroll-mt-8 ${CARD_SHADOW}`}
+            >
+              <div>
+                <h2 className="font-heading text-[16px] font-bold text-ink m-0">Grupo de clase (opcional)</h2>
+                <p className="text-[12.5px] text-ink-faint mt-1 mb-0">
+                  Si este proyecto es para un grupo de clase, puedes vincularlo aquí.
+                </p>
+              </div>
+
+              {linkedClassGroupId ? (
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-rule bg-surface-ground px-3.5 py-3">
+                  <span className="text-[13px] text-ink">
+                    {linkedClassGroup ? linkedClassGroup.name : "Cargando grupo de clase…"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLinkedClassGroupId(null)}
+                    className="text-[12px] font-semibold text-accent-primary cursor-pointer shrink-0"
+                  >
+                    Quitar
+                  </button>
+                </div>
+              ) : (
+                <Link to="/grupos-clase" className="self-start text-[12.5px] font-semibold text-accent-primary">
+                  Elegir un grupo de clase existente →
+                </Link>
+              )}
+            </section>
+
+            <section
+              id="visibilidad"
+              ref={(el) => {
+                sectionRefs.current.visibilidad = el;
+              }}
+              className={`flex flex-col gap-4 bg-paper-raised border border-rule rounded-xl p-6 scroll-mt-8 ${CARD_SHADOW}`}
+            >
+              <h2 className="font-heading text-[16px] font-bold text-ink m-0">Visibilidad</h2>
+
+              <Controller
+                name="visibility"
+                control={control}
+                render={({ field }) => (
+                  <div className="flex flex-col gap-2.5">
+                    <label
+                      className={`flex items-start gap-3 rounded-lg border p-3.5 cursor-pointer ${
+                        field.value === "PUBLIC" ? "border-accent-primary bg-surface-ground" : "border-rule"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        checked={field.value === "PUBLIC"}
+                        onChange={() => field.onChange("PUBLIC")}
+                        className="mt-1 accent-accent-primary"
+                      />
+                      <span className="flex flex-col gap-0.5">
+                        <span className="text-[13px] font-semibold text-ink">Público</span>
+                        <span className="text-[12px] text-ink-faint">
+                          Cualquier persona en Praxis puede verlo, incluido en Explorar.
+                        </span>
+                      </span>
+                    </label>
+                    <label
+                      className={`flex items-start gap-3 rounded-lg border p-3.5 cursor-pointer ${
+                        field.value === "PRIVATE" ? "border-accent-primary bg-surface-ground" : "border-rule"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        checked={field.value === "PRIVATE"}
+                        onChange={() => field.onChange("PRIVATE")}
+                        className="mt-1 accent-accent-primary"
+                      />
+                      <span className="flex flex-col gap-0.5">
+                        <span className="text-[13px] font-semibold text-ink">Privado</span>
+                        <span className="text-[12px] text-ink-faint">
+                          Solo tu equipo y tu evaluador lo ven. Puedes hacerlo público cuando quieras.
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                )}
+              />
+
+              <button
+                type="submit"
+                disabled={createProject.isPending}
+                className={`self-end rounded-full text-[13.5px] font-bold py-3 px-6 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${PRIMARY_BUTTON}`}
+              >
+                {createProject.isPending ? "Creando…" : "Crear proyecto"}
+              </button>
+            </section>
+          </form>
+        </div>
+
+      </main>
       <Footer />
     </div>
   );

@@ -86,74 +86,76 @@ function Mensajes() {
   return (
     <div className="min-h-dvh flex flex-col bg-surface-ground">
       <Navbar />
+      <main className="contents">
 
-      <div className="flex-1 flex flex-col md:flex-row gap-6 px-4 md:px-8 py-7 items-stretch md:items-start max-w-[1200px] mx-auto w-full">
-        <aside className="w-full md:w-[240px] md:shrink-0">
-          <SidebarNav />
-        </aside>
+        <div className="flex-1 flex flex-col md:flex-row gap-6 px-4 md:px-8 py-7 items-stretch md:items-start max-w-[1200px] mx-auto w-full">
+          <aside className="w-full md:w-[240px] md:shrink-0">
+            <SidebarNav />
+          </aside>
 
-        <section className="flex-1 min-w-0 flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <h1 className="font-heading text-[22px] font-bold text-ink m-0">Mensajes</h1>
-            <button
-              type="button"
-              onClick={() => setPickerOpen((v) => !v)}
-              className="rounded-full bg-paper-raised border border-rule text-ink text-[12.5px] font-semibold py-2 px-4 cursor-pointer hover:bg-surface-ground"
-            >
-              Nuevo mensaje
-            </button>
-          </div>
-
-          {pickerOpen && (
-            <div className="max-w-[320px]">
-              <UserPicker
-                label="Buscar persona"
-                placeholder="Nombre o correo"
-                value={null}
-                onChange={handlePickUser}
-              />
+          <section className="flex-1 min-w-0 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <h1 className="font-heading text-[22px] font-bold text-ink m-0">Mensajes</h1>
+              <button
+                type="button"
+                onClick={() => setPickerOpen((v) => !v)}
+                className="rounded-full bg-paper-raised border border-rule text-ink text-[12.5px] font-semibold py-2 px-4 cursor-pointer hover:bg-surface-ground"
+              >
+                Nuevo mensaje
+              </button>
             </div>
-          )}
 
-          <div className="flex items-center gap-2 border-b border-rule">
-            <button
-              type="button"
-              onClick={() => goToTab("mensajes")}
-              className={`px-3 py-2 text-[13px] font-semibold cursor-pointer border-b-2 -mb-px ${
-                tab === "mensajes" ? "text-ink border-accent-primary" : "text-ink-soft border-transparent"
-              }`}
-            >
-              Mensajes
-            </button>
-            <button
-              type="button"
-              onClick={() => goToTab("solicitudes")}
-              className={`flex items-center gap-1.5 px-3 py-2 text-[13px] font-semibold cursor-pointer border-b-2 -mb-px ${
-                tab === "solicitudes" ? "text-ink border-accent-primary" : "text-ink-soft border-transparent"
-              }`}
-            >
-              Solicitudes
-              {pendingRequests > 0 && (
-                <span className="min-w-[16px] h-4 px-1 rounded-full bg-danger text-white text-[10px] font-bold flex items-center justify-center">
-                  {pendingRequests > 9 ? "9+" : pendingRequests}
-                </span>
-              )}
-            </button>
-          </div>
+            {pickerOpen && (
+              <div className="max-w-[320px]">
+                <UserPicker
+                  label="Buscar persona"
+                  placeholder="Nombre o correo"
+                  value={null}
+                  onChange={handlePickUser}
+                />
+              </div>
+            )}
 
-          {isLoading && <p className="text-[13px] text-ink-soft">Cargando…</p>}
-          {!isLoading && conversations?.length === 0 && (
-            <p className="text-[13px] text-ink-soft">{emptyMessage}</p>
-          )}
+            <div className="flex items-center gap-2 border-b border-rule">
+              <button
+                type="button"
+                onClick={() => goToTab("mensajes")}
+                className={`px-3 py-2 text-[13px] font-semibold cursor-pointer border-b-2 -mb-px ${
+                  tab === "mensajes" ? "text-ink border-accent-primary" : "text-ink-soft border-transparent"
+                }`}
+              >
+                Mensajes
+              </button>
+              <button
+                type="button"
+                onClick={() => goToTab("solicitudes")}
+                className={`flex items-center gap-1.5 px-3 py-2 text-[13px] font-semibold cursor-pointer border-b-2 -mb-px ${
+                  tab === "solicitudes" ? "text-ink border-accent-primary" : "text-ink-soft border-transparent"
+                }`}
+              >
+                Solicitudes
+                {pendingRequests > 0 && (
+                  <span className="min-w-[16px] h-4 px-1 rounded-full bg-danger text-white text-[10px] font-bold flex items-center justify-center">
+                    {pendingRequests > 9 ? "9+" : pendingRequests}
+                  </span>
+                )}
+              </button>
+            </div>
 
-          <div className="flex flex-col gap-2">
-            {conversations?.map((conversation) => (
-              <ConversationRow key={conversation.id} conversation={conversation} />
-            ))}
-          </div>
-        </section>
-      </div>
+            {isLoading && <p className="text-[13px] text-ink-soft">Cargando…</p>}
+            {!isLoading && conversations?.length === 0 && (
+              <p className="text-[13px] text-ink-soft">{emptyMessage}</p>
+            )}
 
+            <div className="flex flex-col gap-2">
+              {conversations?.map((conversation) => (
+                <ConversationRow key={conversation.id} conversation={conversation} />
+              ))}
+            </div>
+          </section>
+        </div>
+
+      </main>
       <Footer />
     </div>
   );

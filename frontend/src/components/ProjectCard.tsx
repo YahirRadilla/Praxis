@@ -47,7 +47,7 @@ function ProjectCard({ project }: { project: Project }) {
       </div>
 
       <div className="flex flex-col gap-2 p-4">
-        <h3 className="font-heading text-[15.5px] font-semibold text-ink m-0 leading-snug">{project.name}</h3>
+        <h2 className="font-heading text-[15.5px] font-semibold text-ink m-0 leading-snug">{project.name}</h2>
         <p className="text-[12.5px] text-ink-soft m-0 line-clamp-2 min-h-[32px]">{project.description}</p>
 
         <div className="flex items-center justify-between mt-1">

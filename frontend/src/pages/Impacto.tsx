@@ -155,36 +155,38 @@ function Impacto() {
   return (
     <div className="min-h-dvh flex flex-col bg-surface-ground">
       <Navbar />
+      <main className="contents">
 
-      <div className="flex-1 flex flex-col gap-6 px-4 md:px-8 py-7 max-w-[1100px] mx-auto w-full">
-        <header className="flex flex-col gap-1.5">
-          <h1 className="font-heading text-[24px] font-bold text-ink m-0">Impacto de Praxis</h1>
-          <p className="text-[13.5px] text-ink-soft m-0 max-w-[640px]">
-            Praxis en números: el impacto real de los proyectos en la plataforma, medido con los
-            mismos criterios de éxito definidos para esta etapa.
-          </p>
-        </header>
-
-        {isLoading && <ImpactoSkeleton />}
-
-        {isError && !isLoading && (
-          <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center py-10">
-            <p className="text-ink-soft">
-              No se pudieron cargar las estadísticas de impacto. Intenta de nuevo en unos momentos.
+        <div className="flex-1 flex flex-col gap-6 px-4 md:px-8 py-7 max-w-[1100px] mx-auto w-full">
+          <header className="flex flex-col gap-1.5">
+            <h1 className="font-heading text-[24px] font-bold text-ink m-0">Impacto de Praxis</h1>
+            <p className="text-[13.5px] text-ink-soft m-0 max-w-[640px]">
+              Praxis en números: el impacto real de los proyectos en la plataforma, medido con los
+              mismos criterios de éxito definidos para esta etapa.
             </p>
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className={`rounded-full text-[13px] font-bold py-2.5 px-5 cursor-pointer ${PRIMARY_BUTTON}`}
-            >
-              Reintentar
-            </button>
-          </div>
-        )}
+          </header>
 
-        {!isLoading && !isError && stats && <ImpactoContent stats={stats} />}
-      </div>
+          {isLoading && <ImpactoSkeleton />}
 
+          {isError && !isLoading && (
+            <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center py-10">
+              <p className="text-ink-soft">
+                No se pudieron cargar las estadísticas de impacto. Intenta de nuevo en unos momentos.
+              </p>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className={`rounded-full text-[13px] font-bold py-2.5 px-5 cursor-pointer ${PRIMARY_BUTTON}`}
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
+
+          {!isLoading && !isError && stats && <ImpactoContent stats={stats} />}
+        </div>
+
+      </main>
       <Footer />
     </div>
   );

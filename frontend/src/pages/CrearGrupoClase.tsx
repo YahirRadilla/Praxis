@@ -43,56 +43,58 @@ function CrearGrupoClase() {
   return (
     <div className="min-h-dvh flex flex-col bg-surface-ground">
       <Navbar />
+      <main className="contents">
 
-      <div className="flex-1 flex justify-center px-8 py-8">
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          noValidate
-          className="flex flex-col gap-6 w-full max-w-[700px]"
-        >
-          <section className={`flex flex-col gap-4 bg-paper-raised border border-rule rounded-xl p-6 ${CARD_SHADOW}`}>
-            <h2 className="font-heading text-[16px] font-bold text-ink m-0">Crear grupo de clase</h2>
-            <p className="text-[12.5px] text-ink-faint m-0 -mt-2">
-              Organiza a tus estudiantes y comparte documentos y proyectos con ellos.
-            </p>
+        <div className="flex-1 flex justify-center px-8 py-8">
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            noValidate
+            className="flex flex-col gap-6 w-full max-w-[700px]"
+          >
+            <section className={`flex flex-col gap-4 bg-paper-raised border border-rule rounded-xl p-6 ${CARD_SHADOW}`}>
+              <h2 className="font-heading text-[16px] font-bold text-ink m-0">Crear grupo de clase</h2>
+              <p className="text-[12.5px] text-ink-faint m-0 -mt-2">
+                Organiza a tus estudiantes y comparte documentos y proyectos con ellos.
+              </p>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12.5px] font-semibold text-ink">Nombre del grupo</span>
-              <input
-                type="text"
-                {...register("name")}
-                className={`${FIELD_CLASS} ${
-                  errors.name ? "border-danger focus:outline-danger" : "border-rule focus:outline-accent-primary"
-                }`}
-              />
-              <FieldError message={errors.name?.message} />
-            </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[12.5px] font-semibold text-ink">Nombre del grupo</span>
+                <input
+                  type="text"
+                  {...register("name")}
+                  className={`${FIELD_CLASS} ${
+                    errors.name ? "border-danger focus:outline-danger" : "border-rule focus:outline-accent-primary"
+                  }`}
+                />
+                <FieldError message={errors.name?.message} />
+              </label>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12.5px] font-semibold text-ink">Descripción</span>
-              <textarea
-                rows={4}
-                {...register("description")}
-                className={`${FIELD_CLASS} resize-none ${
-                  errors.description
-                    ? "border-danger focus:outline-danger"
-                    : "border-rule focus:outline-accent-primary"
-                }`}
-              />
-              <FieldError message={errors.description?.message} />
-            </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[12.5px] font-semibold text-ink">Descripción</span>
+                <textarea
+                  rows={4}
+                  {...register("description")}
+                  className={`${FIELD_CLASS} resize-none ${
+                    errors.description
+                      ? "border-danger focus:outline-danger"
+                      : "border-rule focus:outline-accent-primary"
+                  }`}
+                />
+                <FieldError message={errors.description?.message} />
+              </label>
 
-            <button
-              type="submit"
-              disabled={createClassGroup.isPending}
-              className={`self-end rounded-full text-[13.5px] font-bold py-3 px-6 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${PRIMARY_BUTTON}`}
-            >
-              {createClassGroup.isPending ? "Creando…" : "Crear grupo"}
-            </button>
-          </section>
-        </form>
-      </div>
+              <button
+                type="submit"
+                disabled={createClassGroup.isPending}
+                className={`self-end rounded-full text-[13.5px] font-bold py-3 px-6 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${PRIMARY_BUTTON}`}
+              >
+                {createClassGroup.isPending ? "Creando…" : "Crear grupo"}
+              </button>
+            </section>
+          </form>
+        </div>
 
+      </main>
       <Footer />
     </div>
   );

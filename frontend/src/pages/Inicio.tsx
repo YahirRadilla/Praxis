@@ -22,34 +22,36 @@ function Inicio() {
   return (
     <div className="min-h-dvh flex flex-col bg-surface-ground">
       <Navbar />
+      <main className="contents">
 
-      <div className="flex-1 flex flex-col md:flex-row gap-6 px-4 md:px-8 py-7 items-stretch md:items-start max-w-[1200px] mx-auto w-full">
-        <aside className="w-full md:w-[260px] md:shrink-0 flex flex-col gap-4">
-          <div className="hidden md:block">
-            <ProfileSidebarCard />
-          </div>
-          <SidebarNav />
-          <SidebarCategoryFilter value={categoryId} onChange={setCategoryId} />
-          <SidebarSdgFilter value={sdgId} onChange={setSdgId} />
-          <CreateProjectCallout />
-        </aside>
+        <div className="flex-1 flex flex-col md:flex-row gap-6 px-4 md:px-8 py-7 items-stretch md:items-start max-w-[1200px] mx-auto w-full">
+          <aside className="w-full md:w-[260px] md:shrink-0 flex flex-col gap-4">
+            <div className="hidden md:block">
+              <ProfileSidebarCard />
+            </div>
+            <SidebarNav />
+            <SidebarCategoryFilter value={categoryId} onChange={setCategoryId} />
+            <SidebarSdgFilter value={sdgId} onChange={setSdgId} />
+            <CreateProjectCallout />
+          </aside>
 
-        <section className="flex-1 min-w-0 flex flex-col gap-4">
-          <FeedComposer />
+          <section className="flex-1 min-w-0 flex flex-col gap-4">
+            <FeedComposer />
 
-          {isLoading && <p className="text-[13px] text-ink-soft text-center">Cargando…</p>}
-          {!isLoading && visiblePosts?.length === 0 && (
-            <p className="text-[13px] text-ink-soft text-center">
-              Todavía no hay avances publicados en el feed.
-            </p>
-          )}
+            {isLoading && <p className="text-[13px] text-ink-soft text-center">Cargando…</p>}
+            {!isLoading && visiblePosts?.length === 0 && (
+              <p className="text-[13px] text-ink-soft text-center">
+                Todavía no hay avances publicados en el feed.
+              </p>
+            )}
 
-          {visiblePosts?.map((post) => (
-            <FeedPostCard key={post.id} update={post} />
-          ))}
-        </section>
-      </div>
+            {visiblePosts?.map((post) => (
+              <FeedPostCard key={post.id} update={post} />
+            ))}
+          </section>
+        </div>
 
+      </main>
       <Footer />
     </div>
   );

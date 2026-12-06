@@ -87,3 +87,59 @@ npm test
 ```
 
 En Node 25 o superior, los tests del frontend requieren `NODE_OPTIONS=--no-experimental-webstorage`: el `localStorage` propio de Node tapa al de jsdom.
+
+## Rendimiento y auditoría (Lighthouse CI)
+
+La auditoría usa [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) (`@lhci/cli`) en **modo móvil** (perfil por defecto de Lighthouse: Moto G Power, red 4G lenta y CPU 4× más lenta, simulados) sobre el build de producción servido con `vite preview`. Audita `/`, `/explorar` y `/retos`, con 3 corridas por ruta, y toma la mediana.
+
+### Línea base
+
+Medida con Lighthouse 13 sobre los datos del seed (`npx prisma db seed`), que son los mismos que usa el CI. Antes es el código previo a las mejoras de rendimiento; después, el actual.
+
+| Ruta | Performance | Accesibilidad | Buenas prácticas | SEO | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|---|
+| `/` antes | 90 | 100 | 100 | 83 | 2.9 s | 2.9 s | 75 ms | 0 |
+| `/` después | 100 | 100 | 100 | 100 | 0.8 s | 0.8 s | 46 ms | 0.001 |
+| `/explorar` antes | 69 | 96 | 100 | 83 | 3.0 s | 6.2 s | 233 ms | 0 |
+| `/explorar` después | 83 | 100 | 100 | 100 | 0.8 s | 4.1 s | 224 ms | 0 |
+| `/retos` antes | 88 | 96 | 100 | 83 | 2.9 s | 2.9 s | 132 ms | 0 |
+| `/retos` después | 99 | 100 | 100 | 100 | 0.8 s | 0.8 s | 79 ms | 0.069 |
+
+Mejoras aplicadas a partir del primer reporte:
+
+- **Bundle dividido por página** con `React.lazy`: el JS inicial pasó de 1.09 MB a 357 KB. Todas las partes siguen en la precarga del Service Worker, así que la app instalada sigue funcionando sin conexión.
+- **Recursos que bloqueaban el primer render:** las fuentes de Google se cargan sin bloquear, `registerSW.js` lleva `defer` y el script de Google Sign-In solo se carga en la pantalla que muestra el botón.
+- **SEO:** `meta description` y `robots.txt` (antes la ruta respondía con el `index.html`).
+- **Accesibilidad:** un landmark `<main>` en cada página y títulos de tarjeta como `h2`, para que el orden de encabezados sea correcto.
+- **Imágenes:** los logos se redimensionaron a su tamaño de uso (de 133 y 85 KB a 30 KB cada uno) y tienen `width`/`height`.
+- **Estabilidad visual:** tarjetas esqueleto mientras cargan proyectos y retos, para que el pie de página no salte.
+
+En `/explorar`, el LCP es el título de una tarjeta de proyecto, que depende de la respuesta de `/api/projects`. Las mejoras siguientes serían iniciar esa consulta antes y evitar la petición `/team` que hace cada tarjeta. En `/retos`, el CLS de 0.069 aparece porque el seed tiene un solo reto: el esqueleto reserva más espacio del que se usa al final.
+
+El manifest (nombre, `start_url`, `display: standalone`, íconos de 192 y 512 px) y el registro del Service Worker se verifican en Chrome DevTools, en *Application › Manifest* y *Application › Service Workers*. Lighthouse 12 o superior ya no tiene una categoría PWA.
+
+### Umbrales
+
+Definidos en `frontend/lighthouserc.json`. Quedan entre la línea base y el resultado actual, con margen para la variación entre corridas, así que una vuelta al estado anterior hace fallar el CI.
+
+| Métrica | `/` y `/retos` | `/explorar` | Nivel |
+|---|---|---|---|
+| Performance | ≥ 85 | ≥ 72 | error |
+| LCP | ≤ 2.5 s | ≤ 5.0 s | error |
+| Accesibilidad, Buenas prácticas, SEO | ≥ 95 | ≥ 95 | error |
+| CLS | ≤ 0.1 | ≤ 0.1 | error |
+| FCP | ≤ 2.0 s | ≤ 2.0 s | aviso |
+| TBT | ≤ 400 ms | ≤ 400 ms | aviso |
+
+### Correr la auditoría localmente
+
+Con el backend levantado (`npm run dev` en `backend/`, en el puerto 4000) para que las páginas tengan datos:
+
+```
+cd frontend
+npm run lighthouse
+```
+
+El script compila el frontend, lo sirve con `vite preview`, corre Lighthouse en las tres rutas y verifica los umbrales. Los reportes HTML quedan en `frontend/.lighthouseci/reports/` (ignorado por git). Los números dependen de la máquina y de los datos de la base: para compararlos con la tabla, usá una base cargada solo con el seed.
+
+En GitHub Actions, el job `lighthouse` del workflow `CI` levanta Postgres, aplica migraciones y seed, arranca la API compilada, ejecuta `npm run lighthouse` y sube los reportes como artefacto `lighthouse-reports`. Corre en cada push a cualquier rama y en los pull requests hacia `main`.

@@ -12,6 +12,7 @@ import { CARD_SHADOW, PRIMARY_BUTTON } from "../utils/statusStyles";
 import { getChipTextColor } from "../utils/chipTextColor";
 import { pluralize } from "../utils/text";
 import { CHALLENGE_CREATOR_TYPES } from "../utils/challengeCreators";
+import CardGridSkeleton from "../components/CardGridSkeleton";
 
 function Retos() {
   const { user } = useAuth();
@@ -75,6 +76,8 @@ function Retos() {
           {!isLoading && challenges?.length === 0 && (
             <p className="text-[13px] text-ink-soft">No se encontraron retos con estos filtros.</p>
           )}
+
+          {isLoading && <CardGridSkeleton bandHeight={90} />}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {challenges?.map((challenge) => {

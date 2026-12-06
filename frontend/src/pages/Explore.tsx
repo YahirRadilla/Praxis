@@ -10,6 +10,7 @@ import { useSdgs } from "../hooks/useSdgs";
 import { useCategories } from "../hooks/useCategories";
 import { PRIMARY_BUTTON } from "../utils/statusStyles";
 import { pluralize } from "../utils/text";
+import CardGridSkeleton from "../components/CardGridSkeleton";
 
 function Explore() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -67,6 +68,8 @@ function Explore() {
           {!isLoading && projects?.length === 0 && (
             <p className="text-[13px] text-ink-soft">No se encontraron proyectos con estos filtros.</p>
           )}
+
+          {isLoading && <CardGridSkeleton bandHeight={130} />}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {projects?.map((project) => (

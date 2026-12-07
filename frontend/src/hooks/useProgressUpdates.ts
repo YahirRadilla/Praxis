@@ -40,11 +40,13 @@ export function useCreateFeedPost() {
       projectId: number;
       text: string;
       evidence?: { type: "FILE" | "LINK"; url: string; fileName?: string }[];
+      clientRequestId?: string;
     }) =>
       createProgressUpdateRequest(token!, variables.projectId, {
         text: variables.text,
         postedToFeed: true,
         evidence: variables.evidence,
+        clientRequestId: variables.clientRequestId,
       }),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["feed"] });

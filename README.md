@@ -46,7 +46,7 @@ Si aun así una página no logra cargar sus archivos, por ejemplo después de bo
 
 Praxis conserva en Cache Storage algunas lecturas públicas (catálogos, retos, proyectos, grupos de clase y el feed anónimo) con estrategia Network First y vigencia máxima de siete días. Como la API se despliega en un origen distinto al frontend, esta caché se gestiona desde el cliente y no mediante intercepción del Service Worker. Si falla la red, muestra la respuesta pública visitada anteriormente. Las solicitudes con encabezado `Authorization` nunca se guardan en esa caché; el resto de datos privados requiere conexión.
 
-Los avances creados sin conexión se guardan en IndexedDB, asociados a la cuenta actual y al proyecto. Para iniciar un borrador offline, el formulario y el proyecto deben haberse cargado antes de perder la conexión. Por ahora solo se conserva el texto, no adjuntos ni enlaces. Al recuperar la conexión, cada borrador requiere que la persona elija **Publicar borrador** y confirme; nunca se envía automáticamente.
+Los avances creados sin conexión se guardan en IndexedDB, asociados a la cuenta actual y al proyecto. Para iniciar un borrador offline, el formulario y el proyecto deben haberse cargado antes de perder la conexión. Por ahora solo se conserva el texto, no adjuntos ni enlaces. Al recuperar la conexión, cada borrador requiere que la persona elija **Publicar borrador** y confirme; nunca se envía automáticamente. Cada borrador envía su identificador como clave de idempotencia (`clientRequestId`): si la conexión se corta después de que el servidor guardó el avance, el borrador se conserva y volver a publicarlo devuelve el mismo avance en lugar de crear uno duplicado.
 
 ## Avisos push
 

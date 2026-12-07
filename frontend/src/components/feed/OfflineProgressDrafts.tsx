@@ -81,7 +81,14 @@ function OfflineProgressDrafts({ userId, projectId, refreshKey = 0 }: OfflinePro
     const draft = action.draft;
     setAction(null);
     try {
-      await createFeedPost.mutateAsync({ projectId: draft.projectId, text: draft.text });
+      // The draft's id is the idempotency key: if the connection drops after
+      // the server saved the post, publishing again returns that same post
+      // instead of creating a duplicate.
+      await createFeedPost.mutateAsync({
+        projectId: draft.projectId,
+        text: draft.text,
+        clientRequestId: draft.id,
+      });
     } catch (error) {
       toast.error(getErrorMessage(error, "No se pudo publicar el borrador."));
       return;
@@ -92,7 +99,7 @@ function OfflineProgressDrafts({ userId, projectId, refreshKey = 0 }: OfflinePro
       await deleteOfflineProgressDraft(userId, draft.id);
       toast.success("Borrador publicado");
     } catch {
-      toast.error("Se publicó, pero no se pudo borrar la copia local. Elimínala para evitar duplicados.");
+      toast.error("Se publicó, pero no se pudo borrar la copia local. Puedes eliminarla.");
     }
   }
 

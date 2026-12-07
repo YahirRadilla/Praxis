@@ -198,7 +198,57 @@ describe("FeedComposer — offline drafts", () => {
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Publicar" }));
 
     await waitFor(() => expect(api.createProgressUpdateRequest).toHaveBeenCalled());
+    expect(vi.mocked(api.createProgressUpdateRequest).mock.calls[0][2]).toMatchObject({
+      text: "Avance pendiente",
+      clientRequestId: "draft-1",
+    });
     expect(offlineDrafts.deleteOfflineProgressDraft).toHaveBeenCalledWith(1, "draft-1");
+  });
+
+  it("keeps the draft when publishing fails and retries with the same idempotency key", async () => {
+    seedAuth();
+    vi.mocked(offlineDrafts.listOfflineProgressDrafts).mockResolvedValue([
+      {
+        id: "draft-7",
+        userId: 1,
+        projectId: 1,
+        projectName: "Proyecto Agua Limpia",
+        text: "Avance pendiente",
+        savedAt: Date.now(),
+      },
+    ]);
+    // The connection drops before the response arrives (the server may have
+    // saved the post anyway); the second attempt succeeds.
+    vi.mocked(api.createProgressUpdateRequest)
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({
+        id: 3,
+        projectId: 1,
+        activityId: null,
+        authorId: 1,
+        text: "Avance pendiente",
+        postedToFeed: true,
+        validated: false,
+        createdAt: new Date().toISOString(),
+        author: { id: 1, name: "Estudiante" },
+        evidence: [],
+      });
+
+    const user = await openComposer();
+    await screen.findByText("Borradores guardados en este dispositivo");
+
+    await user.click(screen.getByRole("button", { name: "Publicar borrador" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Publicar" }));
+    await waitFor(() => expect(api.createProgressUpdateRequest).toHaveBeenCalledTimes(1));
+    expect(offlineDrafts.deleteOfflineProgressDraft).not.toHaveBeenCalled();
+
+    await user.click(await screen.findByRole("button", { name: "Publicar borrador" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Publicar" }));
+    await waitFor(() => expect(api.createProgressUpdateRequest).toHaveBeenCalledTimes(2));
+
+    const keys = vi.mocked(api.createProgressUpdateRequest).mock.calls.map((call) => call[2].clientRequestId);
+    expect(keys).toEqual(["draft-7", "draft-7"]);
+    await waitFor(() => expect(offlineDrafts.deleteOfflineProgressDraft).toHaveBeenCalledWith(1, "draft-7"));
   });
 });
 

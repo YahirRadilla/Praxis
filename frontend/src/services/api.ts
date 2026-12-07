@@ -521,6 +521,8 @@ export function createProgressUpdateRequest(
     activityId?: number;
     postedToFeed?: boolean;
     evidence?: { type: "FILE" | "LINK"; url: string; fileName?: string }[];
+    /** Idempotency key: retrying with the same UUID never creates a duplicate. */
+    clientRequestId?: string;
   },
 ) {
   return request<ProgressUpdate>(`/api/projects/${projectId}/progress-updates`, {

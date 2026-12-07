@@ -7,6 +7,7 @@ import SidebarNav from "../components/feed/SidebarNav";
 import ProjectRow from "../components/ProjectRow";
 import CvUploader from "../components/CvUploader";
 import PdfViewerDialog from "../components/evidence/PdfViewerDialog";
+import OfflineCopyNotice from "../components/OfflineCopyNotice";
 import { useAuth } from "../context/AuthContext";
 import { usePublicProfile, useUserPublicProjects, useFollowUser, useUnfollowUser } from "../hooks/useUserProfile";
 import { useUpdateProfile } from "../hooks/useProfile";
@@ -63,6 +64,7 @@ function UserProfile() {
     );
   }
 
+  const canInteract = isAuthenticated && !profile.offlineCopy;
   const togglingFollow = followUser.isPending || unfollowUser.isPending;
 
   return (
@@ -76,6 +78,7 @@ function UserProfile() {
           </aside>
 
           <section className="flex-1 min-w-0 flex flex-col gap-4">
+            {profile.offlineCopy && <OfflineCopyNotice />}
             <div className={`flex flex-col gap-3 bg-paper-raised border border-rule rounded-xl p-5 ${CARD_SHADOW}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -101,7 +104,7 @@ function UserProfile() {
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  {isMe && (
+                  {isMe && !profile.offlineCopy && (
                     <Link
                       to="/perfil"
                       className="flex items-center gap-1.5 rounded-full bg-paper-raised border border-rule text-ink text-[13px] font-semibold py-2.5 px-5 cursor-pointer hover:bg-surface-ground"
@@ -109,7 +112,7 @@ function UserProfile() {
                       Editar perfil
                     </Link>
                   )}
-                  {isAuthenticated && !isMe && (
+                  {canInteract && !isMe && (
                     <button
                       type="button"
                       onClick={handleToggleFollow}
@@ -119,7 +122,7 @@ function UserProfile() {
                       {profile.followedByMe ? "Siguiendo" : "Seguir"}
                     </button>
                   )}
-                  {isAuthenticated && !isMe && (
+                  {canInteract && !isMe && (
                     <Link
                       to={`/mensajes/${profile.id}`}
                       className="flex items-center gap-1.5 rounded-full bg-paper-raised border border-rule text-ink text-[13px] font-semibold py-2.5 px-5 cursor-pointer hover:bg-surface-ground"
@@ -130,7 +133,7 @@ function UserProfile() {
                 </div>
               </div>
 
-              {isMe && (
+              {isMe && !profile.offlineCopy && (
                 <div className="flex items-center gap-2 flex-wrap pt-1 border-t border-rule">
                   <CvUploader
                     cvUrl={profile.cvUrl}

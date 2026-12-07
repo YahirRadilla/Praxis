@@ -17,4 +17,6 @@ export interface PublicUserProfile {
   followerCount: number;
   followingCount: number;
   followedByMe: boolean;
+  // Client-side marker: this is the saved public copy shown without connection.
+  offlineCopy?: boolean;
 }

@@ -131,6 +131,29 @@ describe("ProjectDetail — outsider tier (not authenticated)", () => {
   });
 });
 
+describe("ProjectDetail — saved public copy while signed in", () => {
+  it("shows the offline notice and no personal actions", async () => {
+    seedAuth({ accountType: "STUDENT", id: 2 });
+    vi.mocked(api.getProjectRequest).mockResolvedValue(projectFixture({ offlineCopy: true }));
+    renderDetail();
+
+    expect(await screen.findByText("La problemática")).toBeInTheDocument();
+    expect(screen.getByText(/última copia pública guardada/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Guardar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Solicitar participación" })).not.toBeInTheDocument();
+  });
+
+  it("does not show the notice for a live response", async () => {
+    seedAuth({ accountType: "STUDENT", id: 2 });
+    vi.mocked(api.getProjectRequest).mockResolvedValue(projectFixture({ viewer: viewerFixture() }));
+    renderDetail();
+
+    expect(await screen.findByText("La problemática")).toBeInTheDocument();
+    expect(screen.queryByText(/última copia pública guardada/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeInTheDocument();
+  });
+});
+
 describe("ProjectDetail — member tier", () => {
   it("can post to the feed but cannot see owner-only or evaluator-only controls", async () => {
     seedAuth({ accountType: "STUDENT", id: 2 });

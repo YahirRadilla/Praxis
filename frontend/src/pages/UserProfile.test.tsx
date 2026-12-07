@@ -86,6 +86,29 @@ beforeEach(() => {
 });
 
 describe("UserProfile", () => {
+  it("shows the offline notice and hides follow/message actions on a saved public copy", async () => {
+    seedAuth({ id: 1 });
+    vi.mocked(api.getPublicProfileRequest).mockResolvedValue(profileFixture({ offlineCopy: true }));
+
+    renderProfile();
+
+    expect(await screen.findByRole("heading", { name: "Autora del Avance" })).toBeInTheDocument();
+    expect(screen.getByText(/última copia pública guardada/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Seguir" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Enviar mensaje" })).not.toBeInTheDocument();
+  });
+
+  it("offers follow and message for a signed-in person on a live profile", async () => {
+    seedAuth({ id: 1 });
+    vi.mocked(api.getPublicProfileRequest).mockResolvedValue(profileFixture());
+
+    renderProfile();
+
+    expect(await screen.findByRole("button", { name: "Seguir" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Enviar mensaje" })).toBeInTheDocument();
+    expect(screen.queryByText(/última copia pública guardada/i)).not.toBeInTheDocument();
+  });
+
   it("renders name, account type, semester, chips, and projects for a student fixture", async () => {
     seedAuth({ id: 1 });
     vi.mocked(api.getPublicProfileRequest).mockResolvedValue(profileFixture());

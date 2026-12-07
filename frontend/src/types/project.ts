@@ -76,6 +76,9 @@ export interface Project {
   viewer?: ProjectViewer;
   pendingEvaluatorInvites?: PendingEvaluatorInvites;
   bannerUrl?: string | null;
+  // Set by the client (never the API) when a signed-in person is shown the
+  // saved public copy because the connection failed: no `viewer`, no personal data.
+  offlineCopy?: boolean;
 }
 
 export interface CreateProjectPayload {

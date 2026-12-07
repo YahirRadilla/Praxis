@@ -23,6 +23,7 @@ import type { ProjectPersonRef } from "../types/project";
 import type { Evidence } from "../types/activity";
 import type { DictamenVerdict } from "../types/dictamen";
 import { isPreviewableImage, isPreviewablePdf, toPreviewEvidence } from "../utils/mimePreview";
+import OfflineCopyNotice from "../components/OfflineCopyNotice";
 import { useAuth } from "../context/AuthContext";
 import {
   useArchiveProject,
@@ -808,7 +809,7 @@ function ProjectDetail() {
           Tienes una invitación → Ver
         </Link>
       )}
-      {isAuthenticated && !isOwner && (
+      {isAuthenticated && !isOwner && !project.offlineCopy && (
         <button
           type="button"
           onClick={handleToggleSave}
@@ -833,6 +834,8 @@ function ProjectDetail() {
           {project.archived && <StatusPill status={PROJECT_ARCHIVED} />}
           <h2 className="font-heading text-[18px] font-bold text-ink m-0">{project.name}</h2>
         </div>
+
+        {project.offlineCopy && <OfflineCopyNotice className="mx-8 mt-3" />}
 
         {project.archived && (
           <div className="px-8 pt-3">

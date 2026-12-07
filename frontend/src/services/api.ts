@@ -112,6 +112,51 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   return res.json();
 }
 
+// With a session, detail screens are asked with the token (personal data
+// included), which the public cache never stores. So that the same screens
+// also open offline, the anonymous version of the same URL is fetched on the
+// side and kept in the public cache; if the network fails, that copy is served
+// instead (marked `offlineCopy` when it is an object, so the screen can hide
+// personal actions). Only what any visitor could see is ever stored.
+const ANONYMOUS_COPY_REFRESH_MS = 5 * 60 * 1000;
+const anonymousCopyRefreshedAt = new Map<string, number>();
+
+function refreshAnonymousCopy(path: string) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  const now = Date.now();
+  const last = anonymousCopyRefreshedAt.get(path);
+  if (last !== undefined && now - last < ANONYMOUS_COPY_REFRESH_MS) return;
+  anonymousCopyRefreshedAt.set(path, now);
+  void request<unknown>(path, { publicCache: true }).catch(() => undefined);
+}
+
+async function requestWithAnonymousCopy<T>(
+  path: string,
+  token?: string | null,
+  /** Skip the side request for content a visitor can't see (e.g. private projects). */
+  isPublic: (data: T) => boolean = () => true,
+): Promise<T> {
+  if (!token) return request<T>(path, { publicCache: true });
+
+  try {
+    const data = await request<T>(path, { token });
+    if (isPublic(data)) refreshAnonymousCopy(path);
+    return data;
+  } catch (error) {
+    // Only a failed connection falls back; the server's answers (401, 403,
+    // 404…) are real and must reach the screen.
+    if (!(error instanceof TypeError)) throw error;
+    try {
+      const copy = await request<T>(path, { publicCache: true });
+      return copy !== null && typeof copy === "object" && !Array.isArray(copy)
+        ? ({ ...copy, offlineCopy: true } as T)
+        : copy;
+    } catch {
+      throw error;
+    }
+  }
+}
+
 export async function getHealth(): Promise<{ status: string }> {
   const res = await fetch(`${API_URL}/api/health`);
   if (!res.ok) {
@@ -169,7 +214,11 @@ export function searchProjectsRequest(params: SearchProjectsParams) {
 }
 
 export function getProjectRequest(id: number, token?: string | null) {
-  return request<Project>(`/api/projects/${id}`, { token });
+  return requestWithAnonymousCopy<Project>(
+    `/api/projects/${id}`,
+    token,
+    (project) => project.visibility === "PUBLIC",
+  );
 }
 
 export function getImpactRequest() {
@@ -238,7 +287,7 @@ export function respondToRequestRequest(
 }
 
 export function listTeamRequest(projectId: number, token?: string | null) {
-  return request<TeamMember[]>(`/api/projects/${projectId}/team`, { token });
+  return requestWithAnonymousCopy<TeamMember[]>(`/api/projects/${projectId}/team`, token);
 }
 
 export function leaveTeamRequest(token: string, projectId: number) {
@@ -485,7 +534,7 @@ export function createProjectResourceRequest(
 }
 
 export function listProjectResourcesRequest(projectId: number, token?: string | null) {
-  return request<ProjectResource[]>(`/api/projects/${projectId}/resources`, { token });
+  return requestWithAnonymousCopy<ProjectResource[]>(`/api/projects/${projectId}/resources`, token);
 }
 
 export function deleteProjectResourceRequest(token: string, projectId: number, resourceId: number) {
@@ -533,7 +582,10 @@ export function createProgressUpdateRequest(
 }
 
 export function listProgressUpdatesRequest(projectId: number, token?: string | null) {
-  return request<ProgressUpdate[]>(`/api/projects/${projectId}/progress-updates`, { token });
+  return requestWithAnonymousCopy<ProgressUpdate[]>(
+    `/api/projects/${projectId}/progress-updates`,
+    token,
+  );
 }
 
 export async function uploadFileRequest(
@@ -570,11 +622,11 @@ export function unlikePostRequest(token: string, updateId: number) {
 }
 
 export function getPublicProfileRequest(id: number, token?: string | null) {
-  return request<PublicUserProfile>(`/api/users/${id}`, { token });
+  return requestWithAnonymousCopy<PublicUserProfile>(`/api/users/${id}`, token);
 }
 
 export function listUserPublicProjectsRequest(id: number) {
-  return request<Project[]>(`/api/users/${id}/projects`);
+  return request<Project[]>(`/api/users/${id}/projects`, { publicCache: true });
 }
 
 export function followUserRequest(token: string, id: number) {

@@ -126,7 +126,7 @@ Mejoras aplicadas a partir del primer reporte:
 
 En `/explorar`, el LCP es el título de una tarjeta de proyecto, que depende de la respuesta de `/api/projects`. Las mejoras siguientes serían iniciar esa consulta antes y evitar la petición `/team` que hace cada tarjeta. En `/retos`, el CLS de 0.069 aparece porque el seed tiene un solo reto: el esqueleto reserva más espacio del que se usa al final.
 
-El manifest (nombre, `start_url`, `display: standalone`, íconos de 192 y 512 px) y el registro del Service Worker se verifican en Chrome DevTools, en *Application › Manifest* y *Application › Service Workers*. Lighthouse 12 o superior ya no tiene una categoría PWA.
+El manifest (nombre, `start_url`, `display: standalone`, íconos de 192 y 512 px, un ícono `maskable` para los launchers de Android y capturas para el diálogo de instalación de Chrome) y el registro del Service Worker se verifican en Chrome DevTools, en *Application › Manifest* y *Application › Service Workers*. Lighthouse 12 o superior ya no tiene una categoría PWA.
 
 ### Umbrales
 

@@ -312,6 +312,81 @@ describe("FeedComposer — offline drafts", () => {
   });
 });
 
+describe("FeedComposer — idempotent publish", () => {
+  const published = {
+    id: 1,
+    projectId: 1,
+    activityId: null,
+    authorId: 1,
+    text: "x",
+    postedToFeed: true,
+    validated: false,
+    createdAt: new Date().toISOString(),
+    author: { id: 1, name: "Estudiante" },
+    evidence: [],
+  };
+
+  function sentKeys() {
+    return vi.mocked(api.createProgressUpdateRequest).mock.calls.map((call) => call[2].clientRequestId);
+  }
+
+  async function writeAndPublish(user: Awaited<ReturnType<typeof openComposer>>, text: string) {
+    await user.selectOptions(screen.getByRole("combobox"), "1");
+    const textarea = screen.getByPlaceholderText("¿Qué avanzaste?");
+    await user.clear(textarea);
+    await user.type(textarea, text);
+    await user.click(screen.getByRole("button", { name: "Publicar" }));
+  }
+
+  it("reuses the key when the same content is retried after a failed request", async () => {
+    seedAuth();
+    vi.mocked(api.createProgressUpdateRequest)
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(published);
+    const user = await openComposer();
+
+    await writeAndPublish(user, "Avance");
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await user.click(screen.getByRole("button", { name: "Publicar" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Avance publicado"));
+
+    const [first, retry] = sentKeys();
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(retry).toBe(first);
+  });
+
+  it("uses a new key when the content changed before retrying", async () => {
+    seedAuth();
+    vi.mocked(api.createProgressUpdateRequest)
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(published);
+    const user = await openComposer();
+
+    await writeAndPublish(user, "Avance");
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await writeAndPublish(user, "Avance corregido");
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+
+    const [first, second] = sentKeys();
+    expect(second).not.toBe(first);
+  });
+
+  it("uses a new key for the next post after one was published", async () => {
+    seedAuth();
+    vi.mocked(api.createProgressUpdateRequest).mockResolvedValue(published);
+    const user = await openComposer();
+
+    await writeAndPublish(user, "Mismo texto");
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByText("Comparte un avance de tu proyecto"));
+    await writeAndPublish(user, "Mismo texto");
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
+
+    const [first, second] = sentKeys();
+    expect(second).not.toBe(first);
+  });
+});
+
 describe("FeedComposer — file uploads", () => {
   it("uploads each selected file (images + PDF) individually", async () => {
     seedAuth();

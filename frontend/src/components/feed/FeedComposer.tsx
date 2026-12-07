@@ -58,6 +58,19 @@ function FeedComposer() {
   const [isSavingDraft, setIsSavingDraft] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Idempotency key of the last publish attempt. Retrying the same content
+  // (e.g. after the connection dropped mid-request) reuses it, so the server
+  // returns the post it may already have saved instead of a duplicate; any
+  // change to the content gets a new key, so it is published as written.
+  const lastAttemptRef = useRef<{ fingerprint: string; key: string } | null>(null);
+
+  function idempotencyKeyFor(fingerprint: string): string | undefined {
+    if (typeof globalThis.crypto?.randomUUID !== "function") return undefined;
+    if (lastAttemptRef.current?.fingerprint !== fingerprint) {
+      lastAttemptRef.current = { fingerprint, key: globalThis.crypto.randomUUID() };
+    }
+    return lastAttemptRef.current.key;
+  }
   // Object-URL lifecycle for attachment thumbnails/previews is owned
   // entirely by `AttachmentPreviewGrid` now — nothing to cache or revoke
   // here.
@@ -177,15 +190,18 @@ function FeedComposer() {
       .map((a) => ({ type: "FILE" as const, url: a.result.url, fileName: a.result.fileName }));
     const linkEvidence = evidenceUrl ? [{ type: "LINK" as const, url: evidenceUrl }] : [];
     const evidence = [...fileEvidence, ...linkEvidence];
+    const clientRequestId = idempotencyKeyFor(JSON.stringify({ projectId, text, evidence }));
 
     createFeedPost.mutate(
       {
         projectId,
         text,
         evidence: evidence.length > 0 ? evidence : undefined,
+        clientRequestId,
       },
       {
         onSuccess: () => {
+          lastAttemptRef.current = null;
           toast.success("Avance publicado");
           setText("");
           setEvidenceUrl("");

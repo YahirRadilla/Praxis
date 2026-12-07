@@ -39,9 +39,9 @@ function Inicio() {
 
           <section className="flex-1 min-w-0 flex flex-col gap-4">
             <FeedComposer />
-            {/*hola*/}
+
             {offlineCopy && <OfflineCopyNotice />}
-            {isLoading && <p className="text-[13px] text-ink-soft text-center">Cargando feed…</p>}
+            {isLoading && <p className="text-[13px] text-ink-soft text-center">Cargando…</p>}
             {isError && (
               <div className="flex flex-col items-center gap-3 text-center">
                 <p className="text-[13px] text-ink-soft m-0">

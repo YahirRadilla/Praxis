@@ -31,6 +31,8 @@ vi.mock("../../services/offlineProgressDrafts", () => ({
   listOfflineProgressDrafts: vi.fn(),
   deleteOfflineProgressDraft: vi.fn(),
   isOfflineDraftStorageAvailable: vi.fn(() => true),
+  savePostableProjects: vi.fn(() => Promise.resolve()),
+  loadPostableProjects: vi.fn(() => Promise.resolve(null)),
 }));
 
 vi.mock("../../hooks/useOnlineStatus", () => ({
@@ -110,12 +112,70 @@ beforeEach(() => {
   vi.mocked(offlineDrafts.saveOfflineProgressDraft).mockReset();
   vi.mocked(offlineDrafts.listOfflineProgressDrafts).mockReset().mockResolvedValue([]);
   vi.mocked(offlineDrafts.deleteOfflineProgressDraft).mockReset().mockResolvedValue(undefined);
+  vi.mocked(offlineDrafts.savePostableProjects).mockReset().mockResolvedValue(1);
+  vi.mocked(offlineDrafts.loadPostableProjects).mockReset().mockResolvedValue(null);
   vi.mocked(toast.error).mockReset();
   vi.mocked(toast.success).mockReset();
   vi.mocked(api.listMyProjectsRequest).mockResolvedValue([projectFixture()]);
 });
 
 describe("FeedComposer — offline drafts", () => {
+  it("saves on this device the projects the person can post to (id and name only)", async () => {
+    seedAuth();
+    vi.mocked(api.listMyProjectsRequest).mockResolvedValue([
+      projectFixture(),
+      projectFixture({
+        id: 2,
+        name: "Proyecto como evaluadora",
+        viewer: { ...projectFixture().viewer!, canPost: false },
+      }),
+    ]);
+
+    renderWithProviders(<FeedComposer />);
+
+    await waitFor(() =>
+      expect(offlineDrafts.savePostableProjects).toHaveBeenCalledWith(1, [
+        { id: 1, name: "Proyecto Agua Limpia" },
+      ]),
+    );
+    expect(offlineDrafts.loadPostableProjects).not.toHaveBeenCalled();
+  });
+
+  it("offers the projects saved on this device when Praxis opens with no connection", async () => {
+    seedAuth();
+    onlineStatus.isOnline = false;
+    vi.mocked(api.listMyProjectsRequest).mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.mocked(offlineDrafts.loadPostableProjects).mockResolvedValue([{ id: 5, name: "Huerto escolar" }]);
+    vi.mocked(offlineDrafts.saveOfflineProgressDraft).mockResolvedValue({
+      id: "draft-5",
+      userId: 1,
+      projectId: 5,
+      projectName: "Huerto escolar",
+      text: "Avance en el campo",
+      savedAt: Date.now(),
+    });
+
+    const user = await openComposer();
+    expect(await screen.findByRole("option", { name: "Huerto escolar" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Sin conexión con Praxis: se muestran tus proyectos guardados en este dispositivo."),
+    ).toBeInTheDocument();
+    expect(offlineDrafts.loadPostableProjects).toHaveBeenCalledWith(1);
+
+    await user.selectOptions(screen.getByRole("combobox"), "5");
+    await user.type(screen.getByPlaceholderText("¿Qué avanzaste?"), "Avance en el campo");
+    await user.click(screen.getByRole("button", { name: "Guardar borrador" }));
+
+    await waitFor(() =>
+      expect(offlineDrafts.saveOfflineProgressDraft).toHaveBeenCalledWith({
+        userId: 1,
+        projectId: 5,
+        projectName: "Huerto escolar",
+        text: "Avance en el campo",
+      }),
+    );
+  });
+
   it("stores text locally while offline instead of sending a progress update", async () => {
     seedAuth();
     vi.mocked(offlineDrafts.saveOfflineProgressDraft).mockResolvedValue({

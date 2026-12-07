@@ -2,10 +2,13 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  clearPostableProjects,
   deleteOfflineProgressDraft,
   isOfflineDraftStorageAvailable,
   listOfflineProgressDrafts,
+  loadPostableProjects,
   saveOfflineProgressDraft,
+  savePostableProjects,
 } from "./offlineProgressDrafts";
 
 function draftFor(userId: number, text: string, projectId = 10) {
@@ -59,6 +62,49 @@ describe("offlineProgressDrafts (IndexedDB)", () => {
 
     expect(await listOfflineProgressDrafts(1)).toEqual([keep]);
     expect(await listOfflineProgressDrafts(2)).toEqual([otherAccount]);
+  });
+
+  it("saves each account's postable projects (only id and name) and replaces the previous list", async () => {
+    await savePostableProjects(1, [{ id: 1, name: "Viejo" }]);
+    // A full project object: only id and name may be stored.
+    const fullProject = { id: 2, name: "Huerto", description: "privada" };
+    await savePostableProjects(1, [fullProject]);
+    await savePostableProjects(2, [{ id: 3, name: "De otra cuenta" }]);
+
+    expect(await loadPostableProjects(1)).toEqual([{ id: 2, name: "Huerto" }]);
+    expect(await loadPostableProjects(2)).toEqual([{ id: 3, name: "De otra cuenta" }]);
+    expect(await loadPostableProjects(9)).toBeNull();
+  });
+
+  it("forgets an account's projects on logout but keeps its drafts", async () => {
+    await savePostableProjects(1, [{ id: 1, name: "Agua" }]);
+    const draft = await saveOfflineProgressDraft(draftFor(1, "Pendiente"));
+
+    await clearPostableProjects(1);
+
+    expect(await loadPostableProjects(1)).toBeNull();
+    expect(await listOfflineProgressDrafts(1)).toEqual([draft]);
+  });
+
+  it("upgrades a v1 database without losing its drafts", async () => {
+    // Create the v1 schema the first release shipped (drafts store only).
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open("praxis-offline", 1);
+      request.onupgradeneeded = () => {
+        const store = request.result.createObjectStore("progress-drafts", { keyPath: ["userId", "id"] });
+        store.createIndex("by-user", "userId");
+        store.add({ id: "v1-draft", userId: 1, projectId: 1, projectName: "P", text: "De v1", savedAt: 1 });
+      };
+      request.onsuccess = () => {
+        request.result.close();
+        resolve();
+      };
+      request.onerror = () => reject(request.error);
+    });
+
+    expect((await listOfflineProgressDrafts(1)).map((draft) => draft.text)).toEqual(["De v1"]);
+    await savePostableProjects(1, [{ id: 1, name: "P" }]);
+    expect(await loadPostableProjects(1)).toEqual([{ id: 1, name: "P" }]);
   });
 
   it("reports storage as unavailable without IndexedDB and rejects saving", async () => {

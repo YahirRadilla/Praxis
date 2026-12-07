@@ -1,8 +1,10 @@
+import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { buildAuthUser } from "../test-utils";
 import type { AuthResponse } from "../types/auth";
+import { loadPostableProjects, savePostableProjects } from "../services/offlineProgressDrafts";
 
 function wrapper({ children }: { children: React.ReactNode }) {
   return <AuthProvider>{children}</AuthProvider>;
@@ -54,6 +56,19 @@ describe("AuthContext", () => {
     expect(result.current.user).toBeNull();
     expect(result.current.token).toBeNull();
     expect(localStorage.getItem("praxis_auth")).toBeNull();
+  });
+
+  it("clearAuth forgets the project list saved on this device for offline drafts", async () => {
+    const user = buildAuthUser();
+    localStorage.setItem("praxis_auth", JSON.stringify({ user, token: "t" }));
+    await savePostableProjects(user.id, [{ id: 1, name: "Proyecto privado" }]);
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    act(() => {
+      result.current.clearAuth();
+    });
+
+    await waitFor(async () => expect(await loadPostableProjects(user.id)).toBeNull());
   });
 
   it("throws when useAuth is used outside AuthProvider", () => {

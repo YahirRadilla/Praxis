@@ -2,7 +2,7 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Paperclip } from "@phosphor-icons/react";
 import { useAuth } from "../../context/AuthContext";
-import { useMyProjects } from "../../hooks/useProjects";
+import { usePostableProjects } from "../../hooks/usePostableProjects";
 import { useCreateFeedPost } from "../../hooks/useProgressUpdates";
 import { useRequiredFieldHint } from "../../hooks/useRequiredFieldHint";
 import { useOnlineStatus } from "../../hooks/useOnlineStatus";
@@ -41,11 +41,10 @@ function nextLocalId(): string {
 
 function FeedComposer() {
   const { user, token } = useAuth();
-  const { data: myProjects } = useMyProjects();
   // Only projects the viewer can actually post to (accepted member, not
-  // archived) — WU-09. An evaluator or a pending-invite project shouldn't
-  // show up here even though `useMyProjects` includes it.
-  const postableProjects = myProjects?.filter((p) => p.viewer?.canPost);
+  // archived) — WU-09. Opened with no connection, it's the list last saved
+  // on this device, so an offline draft can still be written.
+  const { projects: postableProjects, fromDevice: projectsFromDevice } = usePostableProjects();
   const createFeedPost = useCreateFeedPost();
   const isOnline = useOnlineStatus();
   const { hintMessage, validateRequired, dismissHint, isHintVisible } = useRequiredFieldHint();
@@ -231,6 +230,11 @@ function FeedComposer() {
               </option>
             ))}
           </select>
+          {projectsFromDevice && (
+            <p className="m-0 -mt-1 text-[11.5px] text-ink-faint">
+              Sin conexión con Praxis: se muestran tus proyectos guardados en este dispositivo.
+            </p>
+          )}
           <div className="relative">
             <textarea
               rows={3}

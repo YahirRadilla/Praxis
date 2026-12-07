@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import type { AuthResponse, AuthUser } from "../types/auth";
 import { disablePush } from "../services/pushNotifications";
+import { clearPostableProjects } from "../services/offlineProgressDrafts";
 
 const STORAGE_KEY = "praxis_auth";
 
@@ -45,6 +46,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // the next person using this browser doesn't get the previous
         // user's notices. Fire-and-forget: logout must not wait on it.
         void disablePush(stored?.token ?? null).catch(() => undefined);
+        // Forget this account's project names saved for offline drafts. The
+        // drafts themselves stay, tied to the account, for its next login.
+        if (stored) void clearPostableProjects(stored.user.id).catch(() => undefined);
         localStorage.removeItem(STORAGE_KEY);
         setStored(null);
       },

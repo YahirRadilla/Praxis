@@ -7,9 +7,23 @@ export interface OfflineProgressDraft {
   savedAt: number;
 }
 
+/** Minimal data to pick a project in the composer while offline. */
+export interface OfflinePostableProject {
+  id: number;
+  name: string;
+}
+
+interface StoredPostableProjects {
+  userId: number;
+  projects: OfflinePostableProject[];
+  savedAt: number;
+}
+
 const DATABASE_NAME = "praxis-offline";
-const DATABASE_VERSION = 1;
+// v2 adds the postable-projects store; v1 drafts are kept as they are.
+const DATABASE_VERSION = 2;
 const STORE_NAME = "progress-drafts";
+const PROJECTS_STORE_NAME = "postable-projects";
 const USER_INDEX = "by-user";
 
 interface NewOfflineProgressDraft {
@@ -38,6 +52,9 @@ function openDatabase(): Promise<IDBDatabase> {
         });
         store.createIndex(USER_INDEX, "userId");
       }
+      if (!database.objectStoreNames.contains(PROJECTS_STORE_NAME)) {
+        database.createObjectStore(PROJECTS_STORE_NAME, { keyPath: "userId" });
+      }
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () =>
@@ -50,6 +67,7 @@ function openDatabase(): Promise<IDBDatabase> {
 function runTransaction<T>(
   mode: IDBTransactionMode,
   createRequest: (store: IDBObjectStore) => IDBRequest<T>,
+  storeName: string = STORE_NAME,
 ): Promise<T> {
   return openDatabase().then(
     (database) =>
@@ -68,8 +86,8 @@ function runTransaction<T>(
         };
 
         try {
-          transaction = database.transaction(STORE_NAME, mode);
-          request = createRequest(transaction.objectStore(STORE_NAME));
+          transaction = database.transaction(storeName, mode);
+          request = createRequest(transaction.objectStore(storeName));
         } catch (error) {
           fail(error);
           return;
@@ -120,4 +138,35 @@ export function listOfflineProgressDrafts(userId: number): Promise<OfflineProgre
 
 export function deleteOfflineProgressDraft(userId: number, draftId: string): Promise<undefined> {
   return runTransaction("readwrite", (store) => store.delete([userId, draftId]));
+}
+
+/**
+ * Remembers which projects this account can post to (id and name only), so
+ * the composer can offer them when Praxis is opened with no connection and
+ * the project list can't be fetched. Replaces the previous list.
+ */
+export function savePostableProjects(
+  userId: number,
+  projects: OfflinePostableProject[],
+): Promise<IDBValidKey> {
+  const record: StoredPostableProjects = {
+    userId,
+    projects: projects.map(({ id, name }) => ({ id, name })),
+    savedAt: Date.now(),
+  };
+  return runTransaction("readwrite", (store) => store.put(record), PROJECTS_STORE_NAME);
+}
+
+/** The projects saved for this account, or null if none were saved. */
+export function loadPostableProjects(userId: number): Promise<OfflinePostableProject[] | null> {
+  return runTransaction<StoredPostableProjects | undefined>(
+    "readonly",
+    (store) => store.get(userId),
+    PROJECTS_STORE_NAME,
+  ).then((record) => record?.projects ?? null);
+}
+
+/** Forgets this account's project list (on logout). Drafts are kept. */
+export function clearPostableProjects(userId: number): Promise<undefined> {
+  return runTransaction("readwrite", (store) => store.delete(userId), PROJECTS_STORE_NAME);
 }

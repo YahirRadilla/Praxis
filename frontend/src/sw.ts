@@ -3,9 +3,9 @@
  * Praxis Service Worker (built by vite-plugin-pwa with `injectManifest`).
  *
  * Keeps what the former `generateSW` config did — precache the app shell,
- * drop outdated caches, serve index.html for SPA navigations (except /api/),
- * activate updates right away (`registerType: "autoUpdate"`) — and adds Web
- * Push: show system notices and open the matching screen when one is tapped.
+ * drop outdated caches, serve index.html for SPA navigations (except /api/) —
+ * and adds Web Push: show system notices and open the matching screen when one
+ * is tapped. Updates wait for the person to accept them (see SKIP_WAITING).
  */
 import { clientsClaim } from "workbox-core";
 import {
@@ -24,7 +24,7 @@ import {
 
 declare let self: ServiceWorkerGlobalScope;
 
-// --- Precache + SPA fallback (parity with the previous generateSW setup) ----
+// --- Precache, SPA fallback and updates -------------------------------------
 
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
@@ -35,7 +35,13 @@ registerRoute(
   }),
 );
 
-self.skipWaiting();
+// `registerType: "prompt"`: a new version stays waiting, so tabs already
+// open keep the precached files they were built with, until the person taps
+// "Actualizar" (UpdatePrompt.tsx), which posts SKIP_WAITING. With no tab
+// open, the browser activates it on the next visit by itself.
+self.addEventListener("message", (event) => {
+  if ((event.data as { type?: string } | null)?.type === "SKIP_WAITING") void self.skipWaiting();
+});
 clientsClaim();
 
 // --- Web Push ----------------------------------------------------------------

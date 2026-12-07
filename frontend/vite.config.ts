@@ -9,9 +9,12 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: "autoUpdate",
-      // Load registerSW.js with `defer` so it doesn't block the first render.
-      injectRegister: "script-defer",
+      // A new version waits until the person chooses "Actualizar" (see
+      // UpdatePrompt.tsx), so open tabs keep the files they were built with.
+      registerType: "prompt",
+      // Registered from UpdatePrompt via virtual:pwa-register/react, after the
+      // window load event so it doesn't compete with the first render.
+      injectRegister: false,
       includeAssets: [
         "favicon.ico",
         "favicon-16.png",
@@ -45,8 +48,8 @@ export default defineConfig({
       },
       // Own Service Worker (src/sw.ts) so it can handle Web Push. The
       // precache, cleanupOutdatedCaches, the index.html navigation fallback
-      // (with /api/ denied) and skipWaiting/clientsClaim for autoUpdate are
-      // implemented there, matching the former generateSW options.
+      // (with /api/ denied) and the SKIP_WAITING message for the update prompt
+      // are implemented there.
       strategies: "injectManifest",
       srcDir: "src",
       filename: "sw.ts",

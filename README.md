@@ -34,6 +34,14 @@ npm run preview
 
 Abrí la URL local que muestra Vite Preview (por defecto `http://localhost:4173`) en Chrome y revisá la opción de instalación de Praxis.
 
+## Actualizaciones
+
+Cuando se publica una versión nueva, el Service Worker nuevo se instala en segundo plano pero queda en espera, y la app muestra el aviso **Hay una versión nueva de Praxis** con los botones **Actualizar** y **Más tarde**. Nada se recarga solo, así que no se pierde lo que la persona esté escribiendo. Mientras no actualice, las pestañas abiertas siguen usando los archivos de su versión, guardados en la precarga. Si elige **Más tarde**, la versión nueva se usa la próxima vez que abra Praxis sin otra pestaña abierta.
+
+Una pestaña o la app instalada que quedan abiertas mucho tiempo buscan una versión nueva cada hora y al volver a la pestaña (como mucho, una vez cada cinco minutos). El código está en `frontend/src/components/UpdatePrompt.tsx`.
+
+Si aun así una página no logra cargar sus archivos, por ejemplo después de borrar la caché del navegador, la app recarga una vez para tomar la versión publicada (`frontend/src/utils/chunkReload.ts`). Si vuelve a fallar, muestra una pantalla con el botón **Recargar** en lugar de quedar en blanco.
+
 ## Uso sin conexión
 
 Praxis conserva en Cache Storage algunas lecturas públicas (catálogos, retos, proyectos, grupos de clase y el feed anónimo) con estrategia Network First y vigencia máxima de siete días. Como la API se despliega en un origen distinto al frontend, esta caché se gestiona desde el cliente y no mediante intercepción del Service Worker. Si falla la red, muestra la respuesta pública visitada anteriormente. Las solicitudes con encabezado `Authorization` nunca se guardan en esa caché; el resto de datos privados requiere conexión.
@@ -108,7 +116,7 @@ Medida con Lighthouse 13 sobre los datos del seed (`npx prisma db seed`), que so
 Mejoras aplicadas a partir del primer reporte:
 
 - **Bundle dividido por página** con `React.lazy`: el JS inicial pasó de 1.09 MB a 357 KB. Todas las partes siguen en la precarga del Service Worker, así que la app instalada sigue funcionando sin conexión.
-- **Recursos que bloqueaban el primer render:** las fuentes de Google se cargan sin bloquear, `registerSW.js` lleva `defer` y el script de Google Sign-In solo se carga en la pantalla que muestra el botón.
+- **Recursos que bloqueaban el primer render:** las fuentes de Google se cargan sin bloquear, el Service Worker se registra después del evento `load` y el script de Google Sign-In solo se carga en la pantalla que muestra el botón.
 - **SEO:** `meta description` y `robots.txt` (antes la ruta respondía con el `index.html`).
 - **Accesibilidad:** un landmark `<main>` en cada página y títulos de tarjeta como `h2`, para que el orden de encabezados sea correcto.
 - **Imágenes:** los logos se redimensionaron a su tamaño de uso (de 133 y 85 KB a 30 KB cada uno) y tienen `width`/`height`.

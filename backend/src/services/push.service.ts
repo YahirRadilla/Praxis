@@ -46,6 +46,12 @@ export interface PushPayload {
 // A notice older than a day is no longer useful to deliver.
 const PUSH_TTL_SECONDS = 24 * 60 * 60;
 
+// Every push type here is something a person is waiting for (a message, a
+// request, an assigned task). With "normal" urgency, Android's push service
+// may hold the notice back while the phone is idle (Doze), so it only shows
+// up once the app is opened; "high" wakes the device to deliver it.
+const PUSH_URGENCY = "high" as const;
+
 /**
  * Sends `payload` to every device the user registered. Never throws: push is
  * a best-effort extra on top of the in-app inbox. Subscriptions the push
@@ -69,7 +75,7 @@ export async function sendPushToUser(userId: number, payload: PushPayload): Prom
               keys: { p256dh: subscription.p256dh, auth: subscription.auth },
             },
             body,
-            { TTL: PUSH_TTL_SECONDS },
+            { TTL: PUSH_TTL_SECONDS, urgency: PUSH_URGENCY },
           );
         } catch (error) {
           const statusCode = (error as { statusCode?: number }).statusCode;

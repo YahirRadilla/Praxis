@@ -62,7 +62,8 @@ describe("push.service", () => {
     await sendPushToUser(7, { title: "Hola", body: "Mensaje", url: "/mensajes/3", tag: "x" });
 
     expect(sendNotification).toHaveBeenCalledTimes(2);
-    const [target, body] = sendNotification.mock.calls[0];
+    const [target, body, options] = sendNotification.mock.calls[0];
+    expect(options).toEqual({ TTL: 86400, urgency: "high" });
     expect(target).toEqual({
       endpoint: "https://push.example/a",
       keys: { p256dh: "p256dh-key", auth: "auth-key" },

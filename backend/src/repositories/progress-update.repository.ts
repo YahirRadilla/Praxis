@@ -13,7 +13,13 @@ export interface CreateProgressUpdateData {
   text: string;
   postedToFeed?: boolean;
   evidence?: EvidenceInput[];
+  clientRequestId?: string;
 }
+
+const createdUpdateInclude = {
+  evidence: true,
+  author: { select: { id: true, name: true } },
+} as const;
 
 export function createProgressUpdate(data: CreateProgressUpdateData) {
   const { evidence, ...rest } = data;
@@ -22,7 +28,15 @@ export function createProgressUpdate(data: CreateProgressUpdateData) {
       ...rest,
       ...(evidence && evidence.length > 0 ? { evidence: { create: evidence } } : {}),
     },
-    include: { evidence: true, author: { select: { id: true, name: true } } },
+    include: createdUpdateInclude,
+  });
+}
+
+/** The update an author already created with this idempotency key, if any. */
+export function findProgressUpdateByClientRequestId(authorId: number, clientRequestId: string) {
+  return prisma.progressUpdate.findUnique({
+    where: { authorId_clientRequestId: { authorId, clientRequestId } },
+    include: createdUpdateInclude,
   });
 }
 

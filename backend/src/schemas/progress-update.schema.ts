@@ -13,6 +13,9 @@ export const createProgressUpdateSchema = z.object({
       }),
     )
     .optional(),
+  // Idempotency key: the client's id for this publish attempt (an offline
+  // draft's UUID). Sending the same key again returns the update it created.
+  clientRequestId: z.string().uuid("Identificador de solicitud inválido").optional(),
 });
 
 export const feedQuerySchema = z.object({

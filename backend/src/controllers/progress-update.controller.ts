@@ -5,12 +5,13 @@ import * as progressUpdateService from "../services/progress-update.service";
 export async function createProgressUpdateHandler(req: Request, res: Response, next: NextFunction) {
   try {
     const input = createProgressUpdateSchema.parse(req.body);
-    const update = await progressUpdateService.addProgressUpdate(
+    const { update, created } = await progressUpdateService.addProgressUpdate(
       Number(req.params.projectId),
       req.user!.sub,
       input,
     );
-    res.status(201).json(update);
+    // 200 when an idempotent retry returns the update created earlier.
+    res.status(created ? 201 : 200).json(update);
   } catch (error) {
     next(error);
   }

@@ -380,14 +380,19 @@ model Activity {
 }
 
 model ProgressUpdate {
-  id           Int      @id @default(autoincrement())
-  projectId    Int
-  activityId   Int?
-  authorId     Int
-  text         String
-  postedToFeed Boolean  @default(false)
-  validated    Boolean  @default(false)
-  createdAt    DateTime @default(now())
+  id              Int      @id @default(autoincrement())
+  projectId       Int
+  activityId      Int?
+  authorId        Int
+  text            String
+  postedToFeed    Boolean  @default(false)
+  validated       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  // Idempotency key sent by the client (an offline draft's id), so retrying
+  // a publish whose response was lost returns the same update instead of a
+  // duplicate. Unique per author, so it is useless to anyone else and not
+  // secret. NULL for updates posted without one.
+  clientRequestId String?
 
   project  Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
   activity Activity?  @relation(fields: [activityId], references: [id])
@@ -395,6 +400,7 @@ model ProgressUpdate {
   evidence Evidence[]
   likes    PostLike[]
 
+  @@unique([authorId, clientRequestId])
   @@map("progress_updates")
 }
 

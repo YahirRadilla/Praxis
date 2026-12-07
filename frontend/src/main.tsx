@@ -7,10 +7,19 @@ import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import "./styles/global.css";
 import { installChunkReloadHandler } from "./utils/chunkReload";
+import { prunePublicApiCache } from "./services/publicApiCache";
 
 // After a deploy, a tab opened earlier may ask for page chunks that no longer
 // exist: reload once to pick up the new version instead of failing.
 installChunkReloadHandler();
+
+// Trim the offline copy of public API responses once the page is idle, so it
+// never competes with the first render.
+window.addEventListener("load", () => {
+  const prune = () => void prunePublicApiCache();
+  if ("requestIdleCallback" in window) window.requestIdleCallback(prune, { timeout: 10_000 });
+  else setTimeout(prune, 5_000);
+});
 
 const queryClient = new QueryClient();
 

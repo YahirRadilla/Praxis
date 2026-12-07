@@ -29,9 +29,6 @@ function Footer() {
       <p className="text-[11.5px] text-ink-faint text-center m-0">
         Universidad Autónoma de Baja California Sur
       </p>
-      <p className="text-[11px] font-semibold text-accent-primary text-center m-0">
-        Versión de prueba de actualización
-      </p>
     </footer>
   );
 }

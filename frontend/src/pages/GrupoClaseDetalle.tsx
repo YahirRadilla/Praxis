@@ -12,6 +12,7 @@ import FieldValidationHint from "../components/FieldValidationHint";
 import AttachmentPreviewGrid from "../components/evidence/AttachmentPreviewGrid";
 import ImageLightbox from "../components/evidence/ImageLightbox";
 import PdfViewerDialog from "../components/evidence/PdfViewerDialog";
+import OfflineCopyNotice from "../components/OfflineCopyNotice";
 import { useAuth } from "../context/AuthContext";
 import {
   useAddClassGroupResource,
@@ -343,6 +344,7 @@ function GrupoClaseDetalle() {
 
         <div className="flex-1 flex flex-col md:flex-row gap-8 px-4 md:px-8 py-7 items-stretch md:items-start max-w-[1100px] mx-auto w-full">
           <section className="flex-1 min-w-0 flex flex-col gap-6">
+            {classGroup.offlineCopy && <OfflineCopyNotice />}
             <div className={`bg-paper-raised border border-rule rounded-xl p-6 flex flex-col gap-4 ${CARD_SHADOW}`}>
               {showEditForm ? (
                 <form onSubmit={handleSaveEdit} noValidate className="flex flex-col gap-3">
@@ -426,7 +428,9 @@ function GrupoClaseDetalle() {
             {!isOwner && !isMember ? (
               <div className={`bg-paper-raised border border-rule rounded-xl p-6 flex flex-col gap-3 items-start ${CARD_SHADOW}`}>
                 <p className="text-[13px] text-ink-soft m-0">
-                  Únete a este grupo para ver los documentos y proyectos.
+                  {classGroup.offlineCopy
+                    ? "Los documentos y proyectos del grupo necesitan conexión."
+                    : "Únete a este grupo para ver los documentos y proyectos."}
                 </p>
                 {canJoin && (
                   <button

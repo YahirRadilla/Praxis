@@ -3,9 +3,11 @@ import {
   ApiError,
   getErrorMessage,
   getHealth,
+  getClassGroupRequest,
   getProjectRequest,
   listTeamRequest,
   loginRequest,
+  searchClassGroupsRequest,
 } from "./api";
 
 describe("getErrorMessage", () => {
@@ -184,5 +186,40 @@ describe("detail requests with an anonymous offline copy", () => {
 
     await expect(getProjectRequest(108, "tok")).rejects.toMatchObject({ status: 404 });
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("class groups offline", () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    globalThis.fetch = vi.fn();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.unstubAllGlobals();
+  });
+
+  it("serves the saved public copy of a group, marked offlineCopy, when the connection fails", async () => {
+    const stored = new Response(JSON.stringify({ id: 201, name: "Grupo" }), {
+      headers: { "X-Praxis-Cached-At": String(Date.now()) },
+    });
+    vi.stubGlobal("caches", {
+      open: vi.fn().mockResolvedValue({ match: vi.fn().mockResolvedValue(stored), put: vi.fn() }),
+    });
+    vi.mocked(globalThis.fetch).mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await expect(getClassGroupRequest(201, "tok")).resolves.toMatchObject({ id: 201, offlineCopy: true });
+  });
+
+  it("asks for the group list without the token, so it can use the public cache", async () => {
+    vi.mocked(globalThis.fetch).mockImplementation(async () => new Response("[]", { status: 200 }));
+
+    await searchClassGroupsRequest("algebra", "tok");
+
+    const [input, init] = vi.mocked(globalThis.fetch).mock.calls[0];
+    const request = input instanceof Request ? input : new Request(input as string, init);
+    expect(request.headers.get("Authorization")).toBeNull();
   });
 });

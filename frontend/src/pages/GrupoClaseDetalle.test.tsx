@@ -63,6 +63,18 @@ describe("GrupoClaseDetalle — preview tier (not joined, can join)", () => {
   });
 });
 
+describe("GrupoClaseDetalle — saved public copy while signed in", () => {
+  it("shows the offline notice instead of the join prompt, with no actions", async () => {
+    vi.mocked(api.getClassGroupRequest).mockResolvedValue(classGroupFixture({ offlineCopy: true }));
+    renderDetail();
+
+    expect(await screen.findByText(/última copia pública guardada/i)).toBeInTheDocument();
+    expect(screen.getByText(/necesitan conexión/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Únete a este grupo/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Unirme" })).not.toBeInTheDocument();
+  });
+});
+
 describe("GrupoClaseDetalle — member tier", () => {
   it("shows resources/projects but hides add/delete resource controls and the Miembros section", async () => {
     vi.mocked(api.getClassGroupRequest).mockResolvedValue(

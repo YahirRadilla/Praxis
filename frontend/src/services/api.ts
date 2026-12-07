@@ -703,7 +703,7 @@ export function updateClassGroupRequest(token: string, id: number, payload: Upda
 }
 
 export function getClassGroupRequest(id: number, token?: string | null) {
-  return request<ClassGroup>(`/api/class-groups/${id}`, { token });
+  return requestWithAnonymousCopy<ClassGroup>(`/api/class-groups/${id}`, token);
 }
 
 export function listMyClassGroupsRequest(token: string) {
@@ -713,9 +713,11 @@ export function listMyClassGroupsRequest(token: string) {
 // Public search (preview tier, viewer-independent) — mirrors
 // `searchProjectsRequest`/`listChallengesRequest`. The backend route takes
 // no auth middleware at all, so `token` is accepted only for call-site
-// consistency with the other tiered-read requests; it's never read.
-export function searchClassGroupsRequest(q?: string, token?: string | null) {
-  return request<ClassGroup[]>("/api/class-groups", { token, query: { q }, publicCache: true });
+// consistency with the other tiered-read requests; it's never read, and it
+// is not sent: a request with Authorization would skip the public cache, and
+// the list wouldn't open offline for a signed-in person.
+export function searchClassGroupsRequest(q?: string, _token?: string | null) {
+  return request<ClassGroup[]>("/api/class-groups", { query: { q }, publicCache: true });
 }
 
 export function listJoinedClassGroupsRequest(token: string) {

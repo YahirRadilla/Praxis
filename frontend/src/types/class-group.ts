@@ -67,6 +67,8 @@ export interface ClassGroup {
   // Absent for an anonymous requester.
   viewer?: ClassGroupViewer;
   bannerUrl?: string | null;
+  // Client-side marker: the saved public copy, shown when the connection failed.
+  offlineCopy?: boolean;
 }
 
 export interface CreateClassGroupPayload {

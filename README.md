@@ -128,6 +128,8 @@ En `/explorar`, el LCP es el título de una tarjeta de proyecto, que depende de 
 
 El manifest (nombre, `start_url`, `display: standalone`, íconos de 192 y 512 px, un ícono `maskable` para los launchers de Android y capturas para el diálogo de instalación de Chrome) y el registro del Service Worker se verifican en Chrome DevTools, en *Application › Manifest* y *Application › Service Workers*. Lighthouse 12 o superior ya no tiene una categoría PWA.
 
+La app instalada abre en `/`, que es el inicio de sesión. Si ya hay una sesión guardada, esa pantalla redirige a `/inicio` en lugar de mostrar el formulario (`frontend/src/pages/Login.tsx`).
+
 ### Umbrales
 
 Definidos en `frontend/lighthouserc.json`. Quedan entre la línea base y el resultado actual, con margen para la variación entre corridas, así que una vuelta al estado anterior hace fallar el CI.

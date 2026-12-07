@@ -1,7 +1,8 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { useAuth } from "../context/AuthContext";
 import { useLogin } from "../hooks/useAuthMutations";
 import { getErrorMessage } from "../services/api";
 import PasswordInput from "../components/PasswordInput";
@@ -12,6 +13,7 @@ import Footer from "../components/Footer";
 
 function Login() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const loginMutation = useLogin();
   const {
     register,
@@ -32,6 +34,9 @@ function Login() {
       },
     });
   }
+
+  // "/" is the installed app's start_url: with a saved session, skip the form.
+  if (isAuthenticated) return <Navigate to="/inicio" replace />;
 
   return (
     <main className="min-h-dvh flex flex-col items-center justify-center gap-8 p-6 bg-surface-ground">

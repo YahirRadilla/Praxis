@@ -6,6 +6,11 @@ import App from "./App";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import "./styles/global.css";
+import { installChunkReloadHandler } from "./utils/chunkReload";
+
+// After a deploy, a tab opened earlier may ask for page chunks that no longer
+// exist: reload once to pick up the new version instead of failing.
+installChunkReloadHandler();
 
 const queryClient = new QueryClient();
 

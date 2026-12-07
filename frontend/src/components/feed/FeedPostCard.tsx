@@ -11,7 +11,8 @@ import { useAuth } from "../../context/AuthContext";
 import { useLikePost, useUnlikePost } from "../../hooks/useFeed";
 import { getErrorMessage } from "../../services/api";
 
-function FeedPostCard({ update }: { update: FeedUpdate }) {
+/** `readOnly`: the saved public copy, where the person's own likes are unknown. */
+function FeedPostCard({ update, readOnly = false }: { update: FeedUpdate; readOnly?: boolean }) {
   const { isAuthenticated } = useAuth();
   const likePost = useLikePost();
   const unlikePost = useUnlikePost();
@@ -78,7 +79,7 @@ function FeedPostCard({ update }: { update: FeedUpdate }) {
 
       <EvidenceGallery evidence={update.evidence} />
 
-      {isAuthenticated && (
+      {isAuthenticated && !readOnly && (
         <div className="flex items-center gap-1.5 pt-1 border-t border-rule">
           <button
             type="button"

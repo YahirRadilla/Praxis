@@ -20,6 +20,7 @@ import type {
   ActivityStatus,
   ChecklistItem,
   ChecklistSection,
+  FeedResult,
   FeedUpdate,
   MyActivity,
   ProgressUpdate,
@@ -130,31 +131,40 @@ function refreshAnonymousCopy(path: string) {
   void request<unknown>(path, { publicCache: true }).catch(() => undefined);
 }
 
-async function requestWithAnonymousCopy<T>(
+async function requestWithAnonymousCopyInfo<T>(
   path: string,
   token?: string | null,
   /** Skip the side request for content a visitor can't see (e.g. private projects). */
   isPublic: (data: T) => boolean = () => true,
-): Promise<T> {
-  if (!token) return request<T>(path, { publicCache: true });
+): Promise<{ data: T; offlineCopy: boolean }> {
+  if (!token) return { data: await request<T>(path, { publicCache: true }), offlineCopy: false };
 
   try {
     const data = await request<T>(path, { token });
     if (isPublic(data)) refreshAnonymousCopy(path);
-    return data;
+    return { data, offlineCopy: false };
   } catch (error) {
     // Only a failed connection falls back; the server's answers (401, 403,
     // 404…) are real and must reach the screen.
     if (!(error instanceof TypeError)) throw error;
     try {
-      const copy = await request<T>(path, { publicCache: true });
-      return copy !== null && typeof copy === "object" && !Array.isArray(copy)
-        ? ({ ...copy, offlineCopy: true } as T)
-        : copy;
+      return { data: await request<T>(path, { publicCache: true }), offlineCopy: true };
     } catch {
       throw error;
     }
   }
+}
+
+/** Objects from the saved copy get `offlineCopy: true`; lists are returned as they are. */
+async function requestWithAnonymousCopy<T>(
+  path: string,
+  token?: string | null,
+  isPublic?: (data: T) => boolean,
+): Promise<T> {
+  const { data, offlineCopy } = await requestWithAnonymousCopyInfo<T>(path, token, isPublic);
+  return offlineCopy && data !== null && typeof data === "object" && !Array.isArray(data)
+    ? ({ ...data, offlineCopy: true } as T)
+    : data;
 }
 
 export async function getHealth(): Promise<{ status: string }> {
@@ -605,12 +615,16 @@ export async function uploadFileRequest(
   return res.json();
 }
 
-export function listFeedRequest(params: { categoryId?: number } = {}, token?: string | null) {
-  return request<FeedUpdate[]>("/api/feed", {
-    query: { categoryId: params.categoryId },
-    token,
-    publicCache: true,
-  });
+// The feed is a list, so the "saved copy" flag travels next to it. Signed in,
+// it is asked with the token (own likes included) and the public feed is kept
+// on the side for offline use; see `requestWithAnonymousCopyInfo`.
+export async function listFeedRequest(
+  params: { categoryId?: number } = {},
+  token?: string | null,
+): Promise<FeedResult> {
+  const query = params.categoryId !== undefined ? `?categoryId=${params.categoryId}` : "";
+  const { data, offlineCopy } = await requestWithAnonymousCopyInfo<FeedUpdate[]>(`/api/feed${query}`, token);
+  return { updates: data, offlineCopy };
 }
 
 export function likePostRequest(token: string, updateId: number) {

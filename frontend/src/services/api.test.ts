@@ -5,6 +5,7 @@ import {
   getHealth,
   getClassGroupRequest,
   getProjectRequest,
+  listFeedRequest,
   listTeamRequest,
   loginRequest,
   searchClassGroupsRequest,
@@ -221,5 +222,42 @@ describe("class groups offline", () => {
     const [input, init] = vi.mocked(globalThis.fetch).mock.calls[0];
     const request = input instanceof Request ? input : new Request(input as string, init);
     expect(request.headers.get("Authorization")).toBeNull();
+  });
+});
+
+describe("feed with an anonymous offline copy", () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    globalThis.fetch = vi.fn();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.unstubAllGlobals();
+  });
+
+  it("returns the posts with offlineCopy false when the signed-in request works", async () => {
+    vi.mocked(globalThis.fetch).mockImplementation(async () => new Response("[{\"id\":1}]", { status: 200 }));
+
+    await expect(listFeedRequest({ categoryId: 301 }, "tok")).resolves.toEqual({
+      updates: [{ id: 1 }],
+      offlineCopy: false,
+    });
+  });
+
+  it("returns the saved public feed, flagged as a copy, when the connection fails", async () => {
+    const stored = new Response("[{\"id\":2}]", {
+      headers: { "X-Praxis-Cached-At": String(Date.now()) },
+    });
+    const match = vi.fn().mockResolvedValue(stored);
+    vi.stubGlobal("caches", { open: vi.fn().mockResolvedValue({ match, put: vi.fn() }) });
+    vi.mocked(globalThis.fetch).mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await expect(listFeedRequest({ categoryId: 302 }, "tok")).resolves.toEqual({
+      updates: [{ id: 2 }],
+      offlineCopy: true,
+    });
+    expect((match.mock.calls[0][0] as Request).url).toContain("/api/feed?categoryId=302");
   });
 });

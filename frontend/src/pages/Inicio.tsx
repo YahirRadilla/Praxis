@@ -8,14 +8,16 @@ import SidebarCategoryFilter from "../components/feed/SidebarCategoryFilter";
 import CreateProjectCallout from "../components/feed/CreateProjectCallout";
 import FeedComposer from "../components/feed/FeedComposer";
 import FeedPostCard from "../components/feed/FeedPostCard";
+import OfflineCopyNotice from "../components/OfflineCopyNotice";
 import { useFeed } from "../hooks/useFeed";
 
 function Inicio() {
   const [categoryId, setCategoryId] = useState<number | undefined>(undefined);
-  const { data: feed, isLoading } = useFeed(categoryId);
+  const { data: feed, isLoading, isError, refetch } = useFeed(categoryId);
   const [sdgId, setSdgId] = useState<number | undefined>(undefined);
 
-  const visiblePosts = feed?.filter(
+  const offlineCopy = feed?.offlineCopy ?? false;
+  const visiblePosts = feed?.updates.filter(
     (post) => sdgId === undefined || post.project.sdgs.some(({ sdg }) => sdg.id === sdgId),
   );
 
@@ -38,7 +40,22 @@ function Inicio() {
           <section className="flex-1 min-w-0 flex flex-col gap-4">
             <FeedComposer />
 
+            {offlineCopy && <OfflineCopyNotice />}
             {isLoading && <p className="text-[13px] text-ink-soft text-center">Cargando…</p>}
+            {isError && (
+              <div className="flex flex-col items-center gap-3 text-center">
+                <p className="text-[13px] text-ink-soft m-0">
+                  No se pudo cargar el feed. Revisa tu conexión e inténtalo de nuevo.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => refetch()}
+                  className="rounded-full text-[12.5px] font-bold py-2 px-4 cursor-pointer border border-rule text-ink hover:bg-surface-ground"
+                >
+                  Reintentar
+                </button>
+              </div>
+            )}
             {!isLoading && visiblePosts?.length === 0 && (
               <p className="text-[13px] text-ink-soft text-center">
                 Todavía no hay avances publicados en el feed.
@@ -46,7 +63,7 @@ function Inicio() {
             )}
 
             {visiblePosts?.map((post) => (
-              <FeedPostCard key={post.id} update={post} />
+              <FeedPostCard key={post.id} update={post} readOnly={offlineCopy} />
             ))}
           </section>
         </div>

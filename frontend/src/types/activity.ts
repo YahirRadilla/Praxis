@@ -179,3 +179,10 @@ export interface FeedUpdate extends ProgressUpdate {
   likeCount: number;
   likedByMe: boolean;
 }
+
+// What the feed hook returns: the posts, and whether they are the saved public
+// copy shown because the connection failed (no personal data, such as likes).
+export interface FeedResult {
+  updates: FeedUpdate[];
+  offlineCopy: boolean;
+}

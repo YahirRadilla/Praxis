@@ -8,6 +8,7 @@ import { CHALLENGE_CREATOR_TYPES } from "./utils/challengeCreators";
 import PushNavigationListener from "./components/PushNavigationListener";
 import AppErrorBoundary from "./components/AppErrorBoundary";
 import UpdatePrompt from "./components/UpdatePrompt";
+import ConnectionStatus from "./components/ConnectionStatus";
 
 // Login is the entry route ("/"), so it ships in the main bundle; every other
 // page is its own chunk, loaded on first visit (all chunks are still
@@ -45,6 +46,7 @@ function App() {
     <BrowserRouter>
       <PushNavigationListener />
       <UpdatePrompt />
+      <ConnectionStatus />
       <AppErrorBoundary>
         <Suspense fallback={<PageFallback />}>
           <Routes>

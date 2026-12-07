@@ -48,6 +48,8 @@ Praxis conserva en Cache Storage algunas lecturas públicas (catálogos, retos, 
 
 Los avances creados sin conexión se guardan en IndexedDB, asociados a la cuenta actual y al proyecto. Para poder elegir proyecto aunque Praxis se abra ya sin conexión, cada vez que se carga la lista de proyectos donde la persona puede publicar se guarda en el dispositivo una copia con solo el `id` y el nombre de cada uno. Esa copia se borra al cerrar sesión; los borradores se conservan para el siguiente inicio de sesión de esa cuenta. Por ahora solo se conserva el texto, no adjuntos ni enlaces. Al recuperar la conexión, cada borrador requiere que la persona elija **Publicar borrador** y confirme; nunca se envía automáticamente. Cada borrador envía su identificador como clave de idempotencia (`clientRequestId`): si la conexión se corta después de que el servidor guardó el avance, el borrador se conserva y volver a publicarlo devuelve el mismo avance en lugar de crear uno duplicado.
 
+Sin conexión, una franja al pie de la pantalla avisa que se puede ver contenido guardado pero que los cambios necesitan internet. Al volver la conexión, si la cuenta tiene borradores pendientes, un aviso ofrece **Revisar** y lleva a la pantalla de inicio.
+
 ## Avisos push
 
 Praxis puede enviar avisos del sistema para mensajes nuevos, solicitudes de mensaje, solicitudes e invitaciones de equipo y actividades asignadas. Reutiliza los mismos eventos que llenan la bandeja de notificaciones (`notifyUser` en `backend/src/services/notification.service.ts`), así que no hay reglas duplicadas. Los mensajes nuevos en una conversación ya aceptada solo generan el aviso del sistema, sin fila en la bandeja: el contador de mensajes ya los muestra.
